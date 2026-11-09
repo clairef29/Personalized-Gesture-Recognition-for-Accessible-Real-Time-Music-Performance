@@ -11,6 +11,7 @@ high-speed phone video of hand + screen/audio (see PLAN.md).
 """
 import argparse
 import os
+import signal
 import sys
 import time
 from collections import deque
@@ -22,7 +23,7 @@ import torch
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from gesture.preprocess import normalize_frames, fill_missing  # noqa: E402
 from gesture.realtime import (CHORDS, DEFAULT_PROGRESSION, HandTracker, LatencyLog, MidiOut,  # noqa: E402
-                              Trigger, draw_hand, now_ms)
+                              Trigger, draw_hand, now_ms, open_camera)
 
 
 def count_fingers(kp):
@@ -70,14 +71,15 @@ def main():
     prog = args.progression.split(",")
 
     midi = None if args.no_midi else MidiOut(args.midi_port)
-    cap = cv2.VideoCapture(args.camera, cv2.CAP_DSHOW if os.name == "nt" else cv2.CAP_ANY)
-    cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640); cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+    cap = open_camera(args.camera)
     tracker = HandTracker()
     trig = Trigger(args.n_on, args.n_off)
     lat = LatencyLog()
     buf = deque(maxlen=64)
     t_start, n_frames, active = time.perf_counter(), 0, 0
-    while True:
+    stop = []  # Ctrl+C in the terminal ends the loop cleanly, like Q in the window
+    signal.signal(signal.SIGINT, lambda *_: stop.append(True))
+    while not stop:
         ok, frame = cap.read()
         t0 = now_ms()
         if not ok:

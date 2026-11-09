@@ -24,7 +24,7 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from gesture.realtime import HandTracker, draw_hand  # noqa: E402
+from gesture.realtime import HandTracker, draw_hand, open_camera  # noqa: E402
 
 CONDITION_HINTS = {
     "normal": "",
@@ -88,9 +88,7 @@ def main():
     total = sum(s[3] for s in sched)
     print(f"{len(gestures)} gestures x {args.reps} reps, condition={args.condition}: ~{total / 60:.1f} min")
 
-    cap = cv2.VideoCapture(args.camera, cv2.CAP_DSHOW if os.name == "nt" else cv2.CAP_ANY)
-    cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
-    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+    cap = open_camera(args.camera)
     tracker = HandTracker()
     kps, hands, ts, labels, reps = [], [], [], [], []
     width = height = None

@@ -10,6 +10,38 @@ MODEL_URL = ("https://storage.googleapis.com/mediapipe-models/hand_landmarker/"
 MODEL_PATH = os.path.join(os.path.dirname(__file__), "..", "models", "hand_landmarker.task")
 
 
+def open_camera(index=0, width=640, height=480, warmup_s=5.0):
+    """Open a webcam and wait until it delivers frames.
+
+    On macOS the first reads after opening often fail or return black frames while the
+    camera adjusts its exposure, so we wait for up to warmup_s seconds for a frame that
+    is not black instead of giving up on the first failure.
+    """
+    import cv2
+    cap = cv2.VideoCapture(index, cv2.CAP_DSHOW if os.name == "nt" else cv2.CAP_ANY)
+    cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
+    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
+    t0, got_frame, brightness = time.perf_counter(), False, 0.0
+    while time.perf_counter() - t0 < warmup_s:
+        ok, frame = cap.read()
+        if ok and frame is not None:
+            got_frame, brightness = True, float(frame.mean())
+            if brightness > 5:  # 0-255 scale; black warm-up frames are ~0
+                print(f"camera {index}: {frame.shape[1]}x{frame.shape[0]}, brightness {brightness:.0f}/255, "
+                      f"ready after {time.perf_counter() - t0:.1f} s")
+                return cap
+        time.sleep(0.05)
+    if got_frame:
+        print(f"WARNING: camera {index} still returns black frames after {warmup_s:.0f} s "
+              f"(brightness {brightness:.1f}/255). Is the lens covered or the room dark?")
+        return cap
+    cap.release()
+    raise RuntimeError(
+        f"Camera {index} opened but returned no frames after {warmup_s:.0f} s. Check that no other app "
+        "(Zoom, FaceTime, Photo Booth) is using it, that this terminal app has camera permission "
+        "(System Settings > Privacy & Security > Camera), or try another index with --camera 1.")
+
+
 class HandTracker:
     """MediaPipe Tasks HandLandmarker in VIDEO mode (synchronous, one hand).
 
