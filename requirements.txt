@@ -1,0 +1,8 @@
+numpy>=1.26
+torch>=2.5
+mediapipe>=0.10.30
+opencv-python>=4.9
+pygame>=2.6
+scikit-learn>=1.4
+matplotlib>=3.8
+tqdm>=4.66

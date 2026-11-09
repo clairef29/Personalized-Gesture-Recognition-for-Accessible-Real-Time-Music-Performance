@@ -1,0 +1,120 @@
+"""Loading our recordings and public datasets."""
+import glob
+import json
+import os
+import numpy as np
+
+from .preprocess import normalize_frames, make_windows
+
+
+def load_recording(path, dims=2):
+    """Load a recording saved by scripts/record.py and return normalized keypoints + metadata."""
+    r = np.load(path, allow_pickle=False)
+    aspect = float(r["width"]) / float(r["height"])
+    x = normalize_frames(r["keypoints"], r["handedness"], aspect=aspect, dims=dims)
+    return {
+        "x": x,
+        "labels": r["labels"],
+        "rep": r["rep"],
+        "t": r["t"],
+        "label_names": [str(s) for s in r["label_names"]],
+        "participant": str(r["participant"]),
+        "condition": str(r["condition"]),
+        "fps": float(r["fps"]),
+        "path": path,
+    }
+
+
+def load_participants(root, dims=2, W=16, stride=2, purity=0.8, conditions=None):
+    """Return {participant: {condition: windows_dict}} for every recording under root/<participant>/*.npz.
+
+    Several recordings of the same participant and condition are concatenated; rep ids are
+    offset so they stay unique. Gesture classes are matched by name across recordings.
+    """
+    out = {}
+    for path in sorted(glob.glob(os.path.join(root, "*", "*.npz"))):
+        rec = load_recording(path, dims)
+        if conditions and rec["condition"] not in conditions:
+            continue
+        w = make_windows(rec["x"], rec["labels"], rec["rep"], W=W, stride=stride, purity=purity)
+        w["label_names"] = rec["label_names"]
+        w["recording"] = rec
+        p = out.setdefault(rec["participant"], {})
+        p.setdefault(rec["condition"], []).append(w)
+    for p, conds in out.items():
+        for c, ws in conds.items():
+            conds[c] = _merge(ws)
+    return out
+
+
+def _merge(ws):
+    if len(ws) == 1:
+        return ws[0]
+    names = ws[0]["label_names"]
+    merged = {k: [] for k in ("X", "y", "raw", "rep", "end")}
+    offset = 0
+    for w in ws:
+        # remap this recording's label indices to a shared list of names
+        for n in w["label_names"]:
+            if n not in names:
+                names = names + [n]
+        lut = np.array([names.index(n) for n in w["label_names"]])
+        raw = lut[w["raw"]]
+        y = np.where(w["y"] > 0, lut[np.maximum(w["y"], 1) + 1] - 1, w["y"])
+        merged["X"].append(w["X"]); merged["y"].append(y); merged["raw"].append(raw)
+        merged["rep"].append(w["rep"] + offset); merged["end"].append(w["end"])
+        offset += int(w["rep"].max()) + 1 if len(w["rep"]) else 0
+    res = {k: np.concatenate(v) for k, v in merged.items()}
+    res["label_names"] = names
+    res["n_dropped"] = sum(w["n_dropped"] for w in ws)
+    res["recordings"] = [w["recording"] for w in ws]
+    return res
+
+
+# ---------------------------------------------------------------------------
+# HaGRID: annotations already contain MediaPipe hand landmarks, so no image processing
+# is needed. Run scripts/prepare_hagrid.py once to cache them to an .npz.
+
+def parse_hagrid_annotations(ann_dir, max_per_class=None):
+    """Return poses (N, 21, 2) in image-normalized coords, class names (N,), handedness (N,)."""
+    poses, labels, hands = [], [], []
+    for path in sorted(glob.glob(os.path.join(ann_dir, "**", "*.json"), recursive=True)):
+        with open(path) as f:
+            ann = json.load(f)
+        counts = {}
+        for item in ann.values():
+            lms = item.get("landmarks") or item.get("hand_landmarks") or []
+            labs = item.get("labels", [])
+            for lab, lm in zip(labs, lms):
+                if not lm or len(lm) != 21:
+                    continue
+                if max_per_class and counts.get(lab, 0) >= max_per_class:
+                    continue
+                counts[lab] = counts.get(lab, 0) + 1
+                poses.append(np.asarray(lm, np.float32)[:, :2])
+                labels.append(lab)
+                lead = item.get("leading_hand", "right")
+                hands.append(-1 if lead == "left" and lab != "no_gesture" else 1)
+    return np.stack(poses), np.asarray(labels), np.asarray(hands, np.int8)
+
+
+def load_static_npz(path, dims=2):
+    """Load a cached static-pose dataset (HaGRID) and normalize it."""
+    d = np.load(path)
+    poses = d["poses"]
+    if poses.shape[-1] < 3:
+        poses = np.concatenate([poses, np.zeros_like(poses[..., :1])], -1)
+    x = normalize_frames(poses, d["handedness"], dims=dims)
+    ok = ~np.isnan(x).reshape(len(x), -1).any(1)
+    names = sorted(set(d["labels"].tolist()))
+    y = np.array([names.index(s) for s in d["labels"]])
+    return x[ok], y[ok], names
+
+
+def load_dynamic_npz(path):
+    """Load a cached dynamic dataset (e.g. Jester keypoints from scripts/extract_keypoints.py).
+
+    Expected keys: X (N, W, 21, d) normalized windows, y (N,), names.
+    """
+    d = np.load(path, allow_pickle=False)
+    return d["X"].astype(np.float32), d["y"], [str(s) for s in d["names"]]
