@@ -1,0 +1,249 @@
+\documentclass{article}
+
+% CS230 project milestone, built on the official NeurIPS 2026 style file.
+\PassOptionsToPackage{numbers,compress}{natbib}
+\usepackage[final]{neurips_2026}
+
+\usepackage[utf8]{inputenc} % allow utf-8 input
+\usepackage[T1]{fontenc}    % use 8-bit T1 fonts
+\usepackage{hyperref}       % hyperlinks
+\usepackage{url}            % simple URL typesetting
+\usepackage{booktabs}       % professional-quality tables
+\usepackage{amsfonts}       % blackboard math symbols
+\usepackage{amsmath}        % equations
+\usepackage{nicefrac}       % compact symbols for 1/2, etc.
+\usepackage{microtype}      % microtypography
+\usepackage{xcolor}         % colors
+\usepackage{graphicx}       % figures
+\newcommand{\pagelimit}{3}
+
+% ---------------------------------------------------------------------------
+% PLACEHOLDERS: everything in red must be replaced with your real numbers or
+% removed before submitting. Search the file for \tbd to find them all.
+% To check nothing is left, change the definition to \newcommand{\tbd}[1]{#1}.
+\newcommand{\tbd}[1]{\textcolor{red}{[#1]}}
+% ---------------------------------------------------------------------------
+
+\title{Milestone: Few-Shot Personalized Gesture Recognition for Accessible Real-Time Music Performance}
+
+\author{%
+  Claire Fitussi \\
+  \texttt{cfitussi@stanford.edu} \\
+  \And
+  Constance Rouffet \\
+  \texttt{rouffetc@stanford.edu} \\
+}
+
+\begin{document}
+
+\maketitle
+
+\section{Introduction}
+Playing a musical instrument requires fine, fixed movements that many people with
+paralysis, arthritis, stroke or limb differences cannot perform. Accessible Digital
+Musical Instruments address this with custom hardware~\cite{frid2019accessible}, while
+camera-based gesture interfaces usually impose a fixed gesture vocabulary, which excludes
+precisely the users who cannot produce those gestures. We build a webcam instrument in
+which each user \emph{defines their own gestures} from a few examples and maps them to
+notes and chords, with no retraining.
+
+The input to our system is a live webcam stream, from which a pretrained hand-landmark
+detector~\cite{zhang2020mediapipe} extracts 21 keypoints per hand and frame. A
+temporal encoder maps a short window of keypoints to an embedding, and a
+prototype-based classifier~\cite{snell2017prototypical} outputs either one of the
+user's enrolled gestures or ``no gesture'' (rest or transition). Recognized gestures are
+sent as MIDI chords to a synthesizer. The learning problem is therefore
+few-shot, open-set, continuous gesture recognition under a latency constraint: to be
+playable, the delay from gesture to sound must stay under roughly 50\,ms, and any false
+trigger is immediately audible.
+
+Two changes since the proposal. First, we use 2D keypoints $(x, y)$ rather than 3D, so
+that our data matches the 2D landmarks distributed with HaGRID. Second, our pilot data
+(Section~\ref{sec:results}) shows that recognizing enrolled gestures is comparatively
+easy and that the main difficulty is \emph{staying silent} during rest and transitions.
+We therefore first train and evaluate on our own participants, and treat pretraining on
+public data as an ablation rather than a prerequisite.
+
+\section{Dataset}
+\paragraph{Public data for pretraining.}
+HaGRID~\cite{kapitanov2024hagrid} is a large image dataset of 18 static hand-gesture
+classes (plus a ``no gesture'' class) released under the CC BY-SA 4.0 license. Its
+annotations already contain MediaPipe hand landmarks, so we cache them directly without
+processing any image. Since the poses are static, we turn each one into a pseudo-window
+of $W$ frames with a slow random drift so that it can be fed to our temporal encoder.
+Jester~\cite{materzynska2019jester}, a video dataset of 27 dynamic hand gestures,
+requires running MediaPipe on every frame (CPU-bound, planned on AWS); our extraction
+script is ready but has not been run yet.
+
+\paragraph{Our own data.}
+We wrote a recording tool that prompts the participant on screen, stores only the
+keypoint stream (never video), and labels every frame from the prompt timing. For each
+of their gestures, in shuffled order, the participant sees \textsc{get ready} (1\,s,
+labeled transition), \textsc{perform} (1.5\,s, gesture), \textsc{release} (0.5\,s,
+transition) and \textsc{rest} (1.2\,s, rest). The recording then contains a block of
+gestures performed back to back, and 60\,s of free movement with no gesture (talking,
+scratching, reaching), which we use to count false triggers. The full protocol takes
+about 25\,min per participant: 6 self-chosen gestures with 15 repetitions in the
+\emph{normal} condition, then 8 repetitions under each simulated motor constraint: two
+fingers only, wrist only, and reduced amplitude. Participants give verbal consent and
+are identified by anonymous ids.
+
+So far we have recorded \tbd{P participants (target: 6--10)}, for a total of
+\tbd{T minutes / N windows}. A pilot recording on one author (3 gestures $\times$ 5
+repetitions, 84\,s, 2{,}518 frames at 30\,fps) validated the tool: the hand was missed in
+only 0.1\% of frames. All splits are by participant (\tbd{P\_train / P\_val / P\_test},
+or leave-one-participant-out), so test users are never seen during training.
+
+\paragraph{Preprocessing and augmentation.}
+Keypoints are translated so the wrist is at the origin and scaled by palm size (the
+wrist-to-middle-finger-base distance), which removes the dependence on camera distance
+and hand position; $x$ is first multiplied by the frame aspect ratio so both axes share
+the same units. Left hands are mirrored to a canonical orientation. Frames without a
+detected hand are forward-filled. The stream is cut into sliding windows of $W=16$
+frames ($\approx$0.5\,s at 30\,fps) with stride 2. A window is labeled with a class if
+at least 80\% of its frames carry that class, is marked ambiguous and excluded from F1
+otherwise, and is dropped if more than 30\% of its frames have no hand. During training
+we apply random rotation ($\pm15^\circ$) and anisotropic scaling, temporal speed changes
+($\times 0.8$--$1.25$), a sinusoidal displacement in the 4--12\,Hz band of pathological
+tremor, Gaussian jitter, and random keypoint dropout to simulate detection failures.
+
+\section{Approach}
+\paragraph{Real-time pipeline.}
+We first built the full pipeline end to end without learning: webcam, MediaPipe,
+a rule-based gesture (number of extended fingers), temporal hysteresis, and MIDI output
+through \texttt{pygame.midi}. This lets us measure latency independently of the model.
+On a MacBook Air (Apple silicon, CPU only, 640$\times$480 input), the pipeline runs at
+29.8\,fps, limited by the camera, and hand-landmark detection takes 5.8\,ms per frame on
+average (95th percentile 6.3\,ms). End-to-end latency including camera exposure and
+sound output is \tbd{Y ms (slow-motion video of hand and speaker)}.
+
+\paragraph{Encoder.}
+Let $x \in \mathbb{R}^{W \times 21 \times 2}$ be a normalized window of keypoints. Each
+frame is represented by its keypoint positions and their velocities (frame differences).
+The encoder $f_\theta$ is a temporal convolutional network~\cite{bai2018tcn} with
+4 residual blocks of dilated 1D convolutions (dilations 1, 2, 4, 8; 128 channels; group
+normalization; GELU). The mean over time and the last time step are concatenated and
+linearly projected to a $d=64$-dimensional embedding (0.42\,M parameters in total). A
+2-layer GRU encoder is implemented as an alternative.
+
+\paragraph{Few-shot training.}
+We train $f_\theta$ episodically~\cite{snell2017prototypical}. Each episode samples
+$N$ classes and, for each class $k$, a support set $S_k$ of $K$ examples and a
+query set. Prototypes and class probabilities are
+\begin{equation}
+  c_k = \frac{1}{|S_k|}\sum_{x_i \in S_k} f_\theta(x_i), \qquad
+  p_\theta(y = k \mid x) = \frac{\exp(-\lVert f_\theta(x) - c_k\rVert^2)}
+                               {\sum_{k'} \exp(-\lVert f_\theta(x) - c_{k'}\rVert^2)},
+\end{equation}
+and we minimize the negative log-likelihood $\mathcal{L} = -\log p_\theta(y = k^\ast \mid x)$
+of the true class $k^\ast$ over query examples. ``No gesture'' is one of the classes, so
+the encoder also learns to separate rest from gestures. We train on our participants'
+training split, optionally starting from an encoder pretrained on HaGRID, and compare
+this loss against a supervised contrastive loss~\cite{khosla2020supervised}.
+
+\paragraph{Personalization and rejection.}
+At enrollment, a new user records $K$ repetitions of each gesture and $K$ rest segments,
+and their prototypes (including a rest prototype) are computed once with the frozen
+encoder. At run time a window is assigned to the nearest prototype $\hat{k}$, unless it
+is too far from it, in which case it is labeled ``no gesture'':
+\begin{equation}
+  \hat{y}(x) =
+  \begin{cases}
+    \hat{k} & \text{if } \lVert f_\theta(x) - c_{\hat{k}}\rVert \le \tau_{\hat{k}},\\
+    \text{no gesture} & \text{otherwise,}
+  \end{cases}
+  \qquad \tau_k = \alpha \cdot q_{95}\big(\{\lVert f_\theta(x_i) - c_k\rVert : x_i \in S_k\}\big),
+\end{equation}
+where $q_{95}$ is the 95th percentile of the support distances, so each gesture gets a
+threshold adapted to its own variability. We use $\alpha = 1.5$ and will tune it on
+validation participants. To avoid flickering, a chord starts only after $n_\text{on}=3$
+consecutive frames agree on $\hat{k}$ and stops after $n_\text{off}=3$ frames of
+``no gesture'' (hysteresis).
+
+\paragraph{Baselines.}
+All methods receive the same enrollment data. (1) 1-nearest neighbor on raw normalized
+keypoint windows; (2) a small MLP (one hidden layer of 128 units) trained from scratch on
+each user's examples; (3) an encoder pretrained with cross-entropy on public data,
+frozen, with a logistic-regression head fit on the user's examples. As ablations, we
+evaluate our model without the rejection threshold and with the supervised contrastive
+loss.
+
+\paragraph{Remaining work.}
+In order:
+(i) record \tbd{P} participants with the full protocol;
+(ii) shift frame labels by the measured reaction time (Section~\ref{sec:results});
+(iii) train the prototypical encoder on our participants with leave-one-participant-out
+evaluation, then measure what HaGRID pretraining adds;
+(iv) tune $\alpha$, $n_\text{on}$ and $W$ on validation participants and measure false
+triggers per minute on the free-movement segments;
+(v) run the full evaluation: macro-F1 versus $K \in \{1,3,5,10\}$, robustness under
+simulated constraints and synthetic tremor, and end-to-end latency;
+(vi) a small user study in which participants play a chord progression, and a stable
+live demo for the poster session.
+
+\section{Partial Results}
+\label{sec:results}
+Our primary metric is macro-F1 over the user's gestures plus the ``no gesture'' class,
+evaluated on held-out participants in $K$-shot episodes: $K$ repetitions per class are
+drawn as enrollment examples and all windows from the other repetitions are queries, so
+support and query never share a repetition. Results are averaged over 20 episodes per
+participant. Table~\ref{tab:results} will report all methods once our participants are
+recorded.
+
+\begin{table}[h]
+  \centering
+  \begin{tabular}{lcccc}
+    \toprule
+    Method & $K=1$ & $K=3$ & $K=5$ & $K=10$ \\
+    \midrule
+    $k$-NN on keypoints              & \tbd{--} & \tbd{--} & \tbd{--} & \tbd{--} \\
+    Per-user MLP                     & \tbd{--} & \tbd{--} & \tbd{--} & \tbd{--} \\
+    Pretrained + linear head         & \tbd{--} & \tbd{--} & \tbd{--} & \tbd{--} \\
+    Prototypical encoder (ours)      & \tbd{--} & \tbd{--} & \tbd{--} & \tbd{--} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Macro-F1 on held-out participants as a function of the number of enrollment
+  examples per gesture $K$. \tbd{Delete rows you have not run yet.}}
+  \label{tab:results}
+\end{table}
+
+\paragraph{Pilot.}
+On the pilot recording (one participant, 3 gestures, 5 repetitions, so $K \le 4$), the
+two baselines that need no training already recognize the gestures themselves well:
+with $K=3$, 93\% of gesture windows are correctly classified by $k$-NN and 94\% by the
+per-user MLP. Their macro-F1, however, is only 0.52 ($k$-NN) and 0.54 (MLP), because
+the ``no gesture'' class is poorly modeled from $K$ rest examples: $k$-NN labels 41\% of
+true rest windows and 63\% of transition windows as a gesture. Transitions are hard by
+design, since during \textsc{get ready} the hand is already taking the shape of the
+upcoming gesture. This is exactly the failure mode that the rejection threshold and
+hysteresis target, and it motivates reporting false triggers per minute on continuous
+streams alongside window-level F1. Finally, delaying the labels by 300\,ms raises
+$k$-NN's macro-F1 from 0.52 to 0.60: participants react to the prompt with a delay, so
+labels derived from prompt timing are early, and we will correct for this.
+
+\paragraph{Latency.}
+Model-free processing is well within budget (5.8\,ms per frame for hand detection), but
+the hysteresis alone adds $n_\text{on}$ frames, i.e.\ 100\,ms at 30\,fps, before a chord
+starts. Meeting the 50\,ms target will require a shorter confirmation ($n_\text{on} \le 1$
+with a stricter threshold) or triggering on a partial window; we will quantify the
+resulting trade-off with false triggers per minute.
+\tbd{False triggers per minute on free-movement segments: Y (needs full recordings).}
+
+% \begin{figure}[h]
+%   \centering
+%   \includegraphics[width=0.6\linewidth]{training_curve.pdf}
+%   \caption{Training and validation loss per epoch.}
+%   \label{fig:curve}
+% \end{figure}
+
+\paragraph{Code.} \url{https://github.com/clairef29/Personalized-Gesture-Recognition-for-Accessible-Real-Time-Music-Performance}
+
+\section*{References}
+\renewcommand{\bibsection}{}
+\medskip
+{\small
+\bibliographystyle{plainnat}
+\bibliography{references}
+}
+
+\end{document}

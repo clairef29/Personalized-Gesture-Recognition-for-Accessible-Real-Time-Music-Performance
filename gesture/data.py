@@ -21,19 +21,25 @@ def load_recording(path, dims=2):
         "participant": str(r["participant"]),
         "condition": str(r["condition"]),
         "fps": float(r["fps"]),
+        "complete": bool(r["complete"]) if "complete" in r.files else True,
         "path": path,
     }
 
 
-def load_participants(root, dims=2, W=16, stride=2, purity=0.8, conditions=None):
+def load_participants(root, dims=2, W=16, stride=2, purity=0.8, conditions=None, include_incomplete=False):
     """Return {participant: {condition: windows_dict}} for every recording under root/<participant>/*.npz.
 
     Several recordings of the same participant and condition are concatenated; rep ids are
     offset so they stay unique. Gesture classes are matched by name across recordings.
+    Recordings stopped before the end of the protocol (Q in record.py) are skipped unless
+    include_incomplete is True.
     """
     out = {}
     for path in sorted(glob.glob(os.path.join(root, "*", "*.npz"))):
         rec = load_recording(path, dims)
+        if not rec["complete"] and not include_incomplete:
+            print(f"skipping incomplete recording {path}")
+            continue
         if conditions and rec["condition"] not in conditions:
             continue
         w = make_windows(rec["x"], rec["labels"], rec["rep"], W=W, stride=stride, purity=purity)
