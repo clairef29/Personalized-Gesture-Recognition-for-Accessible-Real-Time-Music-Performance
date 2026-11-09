@@ -55,6 +55,17 @@ def build_encoder(arch="tcn", **kw):
     return {"tcn": TCNEncoder, "gru": GRUEncoder}[arch](**kw)
 
 
+def pick_device(name="auto"):
+    """'auto' picks CUDA (AWS), then Apple-silicon GPU (MPS), then CPU."""
+    if name != "auto":
+        return name
+    if torch.cuda.is_available():
+        return "cuda"
+    if torch.backends.mps.is_available():
+        return "mps"
+    return "cpu"
+
+
 def save_encoder(path, model, config):
     torch.save({"state_dict": model.state_dict(), "config": config}, path)
 

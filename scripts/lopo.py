@@ -1,0 +1,190 @@
+"""Leave-one-participant-out (LOPO) evaluation: the milestone results table.
+
+For each participant p: train the prototypical encoder on all other participants (no public
+data), then evaluate every method on p with K-shot episodes, plus a streaming replay for
+false triggers per minute. Writes results/lopo/results.json and two LaTeX tables that the
+milestone \\input's.
+
+  python scripts/lopo.py                       # all participants except TEST
+  python scripts/lopo.py --participants P01,P02,P03 --epochs 20
+  python scripts/lopo.py --skip-train          # reuse checkpoints already in results/lopo
+"""
+import argparse
+import json
+import os
+import subprocess
+import sys
+import warnings
+
+import numpy as np
+import torch.nn as nn
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+sys.path.insert(0, ROOT)
+from gesture.data import load_participants  # noqa: E402
+from gesture.evaluation import evaluate_method, stream_eval  # noqa: E402
+from gesture.fewshot import KNNRaw, PerUserMLP, PrototypeClassifier, embed  # noqa: E402
+from gesture.models import load_encoder, pick_device  # noqa: E402
+
+warnings.filterwarnings("ignore")  # sklearn MLP convergence warnings at small K
+
+METHODS = ["k-NN on keypoints", "Per-user MLP", "Prototypical, no threshold", "Prototypical encoder (ours)"]
+
+
+def train_fold(args, others, ckpt):
+    cmd = [sys.executable, os.path.join(ROOT, "scripts", "train.py"), "--own", args.own,
+           "--train", ",".join(others), "--loss", "proto", "--epochs", str(args.epochs),
+           "--episodes", str(args.train_episodes), "--W", str(args.W), "--device", args.device,
+           "--seed", str(args.seed), "--out", ckpt]
+    print("$ " + " ".join(cmd), flush=True)
+    subprocess.run(cmd, check=True, cwd=ROOT)
+
+
+def fmt(vals, best=False):
+    if not vals:
+        return "--"
+    m, s = np.mean(vals), np.std(vals)
+    cell = f"{m:.2f}"
+    if best:
+        cell = r"\textbf{" + cell + "}"
+    return cell + (r"\,{\scriptsize$\pm$" + f"{s:.2f}" + "}" if len(vals) > 1 else "")
+
+
+def write_tables(res, stream, pids, ks, args):
+    n = len(pids)
+    means = {m: {K: np.mean(res[m][K]) if res[m][K] else -1 for K in ks} for m in METHODS}
+    best = {K: max(means[m][K] for m in METHODS) for K in ks}
+    rows = []
+    for m in METHODS:
+        cells = [fmt(res[m][K], res[m][K] and abs(means[m][K] - best[K]) < 1e-9) for K in ks]
+        rows.append(f"    {m:<30} & " + " & ".join(cells) + r" \\")
+    head = " & ".join(f"$K={K}$" for K in ks)
+    table = "\n".join([
+        r"\begin{table}[h]", r"  \centering", r"  \begin{tabular}{l" + "c" * len(ks) + "}",
+        r"    \toprule", f"    Method & {head} \\\\", r"    \midrule", *rows,
+        r"    \bottomrule", r"  \end{tabular}",
+        r"  \caption{Macro-F1 over each participant's gestures plus ``no gesture'', on held-out "
+        f"participants (leave-one-participant-out, mean $\\pm$ std over {n} participants, "
+        f"{args.episodes} episodes each). Our encoder is trained on the other participants only, "
+        r"without public data. Best per column in bold.}",
+        r"  \label{tab:results}", r"\end{table}", ""])
+
+    srows = []
+    for m in METHODS:
+        if m not in stream:
+            continue
+        ft = [r["false_triggers_per_min"] for r in stream[m]]
+        hit = [r["rep_hit_rate"] for r in stream[m]]
+        wrong = [r["wrong_gesture_triggers"] for r in stream[m]]
+        srows.append(f"    {m:<30} & {fmt(ft)} & {fmt(hit)} & {np.mean(wrong):.1f}" + r" \\")
+    stable = "\n".join([
+        r"\begin{table}[h]", r"  \centering", r"  \begin{tabular}{lccc}", r"    \toprule",
+        r"    Method & False triggers/min $\downarrow$ & Gesture hit rate $\uparrow$ & Wrong-gesture triggers $\downarrow$ \\",
+        r"    \midrule", *srows, r"    \bottomrule", r"  \end{tabular}",
+        f"  \\caption{{Streaming replay of each held-out recording frame by frame with hysteresis "
+        f"($n_\\text{{on}} = n_\\text{{off}} = 3$), $K={args.stream_k}$. False triggers are chord onsets "
+        f"during rest or transitions; hit rate is the fraction of held-out gesture repetitions "
+        f"that triggered the right chord. Mean $\\pm$ std over {n} participants.}}",
+        r"  \label{tab:stream}", r"\end{table}", ""])
+
+    os.makedirs(args.tex_dir, exist_ok=True)
+    for name, txt in (("results_table.tex", table), ("results_stream.tex", stable)):
+        with open(os.path.join(args.tex_dir, name), "w") as f:
+            f.write(txt)
+    print(f"\nwrote {args.tex_dir}/results_table.tex and results_stream.tex")
+    print(table)
+    print(stable)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--own", default="data/raw")
+    ap.add_argument("--participants", default="", help="comma-separated; default: all except TEST")
+    ap.add_argument("--ks", default="1,3,5,10")
+    ap.add_argument("--episodes", type=int, default=20, help="evaluation episodes per participant")
+    ap.add_argument("--epochs", type=int, default=20)
+    ap.add_argument("--train-episodes", type=int, default=200)
+    ap.add_argument("--alpha", type=float, default=1.5)
+    ap.add_argument("--stream-k", type=int, default=5)
+    ap.add_argument("--W", type=int, default=16)
+    ap.add_argument("--device", default="auto")
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--skip-train", action="store_true")
+    ap.add_argument("--out-dir", default="results/lopo")
+    ap.add_argument("--tex-dir", default="reports/milestone")
+    args = ap.parse_args()
+    os.chdir(ROOT)
+    device = pick_device(args.device)
+
+    parts = load_participants(args.own, W=args.W, conditions=["normal"])
+    pids = [p for p in args.participants.split(",") if p] or sorted(p for p in parts if p != "TEST")
+    pids = [p for p in pids if "normal" in parts.get(p, {})]
+    if len(pids) < 2:
+        sys.exit(f"need at least 2 participants with a normal recording, found {pids}")
+    ks = [int(k) for k in args.ks.split(",")]
+    os.makedirs(args.out_dir, exist_ok=True)
+    print(f"participants: {pids}  device: {device}")
+
+    res = {m: {K: [] for K in ks} for m in METHODS}
+    stream = {m: [] for m in METHODS}
+    per_participant = {}
+    data_summary = {}
+    for p in pids:
+        w = parts[p]["normal"]
+        rec = w["recording"]
+        data_summary[p] = {"gestures": len(rec["label_names"]) - 2, "minutes": len(rec["labels"]) / rec["fps"] / 60,
+                           "windows": int(len(w["X"]))}
+        ckpt = os.path.join(args.out_dir, f"proto_without_{p}.pt")
+        if not (args.skip_train and os.path.exists(ckpt)):
+            train_fold(args, [q for q in pids if q != p], ckpt)
+        enc, _ = load_encoder(ckpt, device)
+
+        # embed every window once; prototype classifiers then work on embeddings directly
+        w_emb = dict(w, X=embed(enc, w["X"], device))
+        ident = nn.Identity()
+        makers = {
+            "k-NN on keypoints": (lambda: KNNRaw(), w),
+            "Per-user MLP": (lambda: PerUserMLP(), w),
+            "Prototypical, no threshold": (lambda: PrototypeClassifier(ident, "cpu", None), w_emb),
+            "Prototypical encoder (ours)": (lambda: PrototypeClassifier(ident, "cpu", args.alpha), w_emb),
+        }
+        per_participant[p] = {}
+        for m, (make, ww) in makers.items():
+            per_participant[p][m] = {}
+            for K in ks:
+                r = evaluate_method(make, {p: {"normal": ww}}, K, args.episodes, seed=args.seed)
+                if r:
+                    res[m][K].append(r["f1"])
+                    per_participant[p][m][K] = {"f1": r["f1"], "acc": r["acc"]}
+            print(f"{p}  {m:<30} " + "  ".join(
+                f"K={K}: {per_participant[p][m][K]['f1']:.3f}" if K in per_participant[p][m] else f"K={K}: n/a"
+                for K in ks), flush=True)
+
+        # streaming replay needs raw windows (stride 1), so use the real encoder here
+        stream_makers = {
+            "k-NN on keypoints": lambda: KNNRaw(),
+            "Per-user MLP": lambda: PerUserMLP(),
+            "Prototypical, no threshold": lambda: PrototypeClassifier(enc, device, None),
+            "Prototypical encoder (ours)": lambda: PrototypeClassifier(enc, device, args.alpha),
+        }
+        for m, make in stream_makers.items():
+            r = stream_eval(make, w, rec, args.stream_k, args.W, seed=args.seed)
+            if r:
+                stream[m].append(r)
+                print(f"{p}  {m:<30} stream: {r['false_triggers_per_min']:.2f} false triggers/min, "
+                      f"hit rate {r['rep_hit_rate']:.2f}", flush=True)
+
+    with open(os.path.join(args.out_dir, "results.json"), "w") as f:
+        json.dump({"args": vars(args), "participants": pids, "data": data_summary,
+                   "per_participant": per_participant, "stream": stream,
+                   "summary": {m: {K: [float(np.mean(v)), float(np.std(v))] for K, v in res[m].items() if v}
+                               for m in METHODS}}, f, indent=1, default=float)
+    tot_min = sum(d["minutes"] for d in data_summary.values())
+    print(f"\n{len(pids)} participants, {tot_min:.1f} min, "
+          f"{sum(d['windows'] for d in data_summary.values())} windows, "
+          f"gestures per participant {[d['gestures'] for d in data_summary.values()]}")
+    write_tables(res, stream, pids, ks, args)
+
+
+if __name__ == "__main__":
+    main()

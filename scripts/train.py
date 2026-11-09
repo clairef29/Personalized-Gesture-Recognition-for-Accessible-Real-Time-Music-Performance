@@ -23,7 +23,7 @@ from gesture.augment import augment, static_to_window  # noqa: E402
 from gesture.data import load_participants, load_static_npz, load_dynamic_npz  # noqa: E402
 from gesture.evaluation import evaluate_method  # noqa: E402
 from gesture.fewshot import PrototypeClassifier, prototypical_loss, supcon_loss  # noqa: E402
-from gesture.models import build_encoder, load_encoder, save_encoder  # noqa: E402
+from gesture.models import build_encoder, load_encoder, pick_device, save_encoder  # noqa: E402
 
 
 class Pool:
@@ -72,11 +72,12 @@ def main():
     ap.add_argument("--strong-tremor", action="store_true")
     ap.add_argument("--out", required=True)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--device", default="auto", help="auto (cuda > mps > cpu), cuda, mps or cpu")
     args = ap.parse_args()
 
     torch.manual_seed(args.seed)
     rng = np.random.default_rng(args.seed)
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+    device = pick_device(args.device)
     print(f"device: {device}")
 
     pools = []

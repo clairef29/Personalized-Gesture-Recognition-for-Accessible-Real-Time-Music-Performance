@@ -79,9 +79,13 @@ def stream_eval(make_clf, w, rec, K, W, n_on=3, n_off=3, seed=0, max_frames=None
                 hit_reps.add(int(rep[i]))
             elif labels[i] < 2:
                 # an onset during rest/transition; onsets late in a transition that precede the
-                # correct gesture are early but not false: check the next 15 frames
-                ahead = labels[i:i + 15]
-                if not np.any(ahead - 1 == k):
+                # correct gesture are early, not false, and count as a hit for that repetition
+                ahead = np.where(labels[i:i + 15] - 1 == k)[0]
+                if len(ahead):
+                    r_next = int(rep[i + ahead[0]])
+                    if r_next not in support_reps:
+                        hit_reps.add(r_next)
+                else:
                     false_on += 1
             else:
                 wrong_on += 1  # wrong gesture during another gesture

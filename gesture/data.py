@@ -7,15 +7,33 @@ import numpy as np
 from .preprocess import normalize_frames, make_windows
 
 
-def load_recording(path, dims=2):
-    """Load a recording saved by scripts/record.py and return normalized keypoints + metadata."""
+# Participants react to the on-screen prompt with a delay, so labels derived from prompt
+# timing are early. Shifting them by ~300 ms raised pilot k-NN macro-F1 from 0.52 to 0.60.
+LABEL_SHIFT_S = 0.3
+
+
+def load_recording(path, dims=2, label_shift_s=LABEL_SHIFT_S, fix_handedness=True):
+    """Load a recording saved by scripts/record.py and return normalized keypoints + metadata.
+
+    label_shift_s: delay applied to labels and repetition ids (reaction time to the prompt).
+    fix_handedness: a recording contains a single hand, so use the majority handedness for
+    every frame instead of MediaPipe's per-frame guess (occasional flips would mirror the hand).
+    """
     r = np.load(path, allow_pickle=False)
     aspect = float(r["width"]) / float(r["height"])
-    x = normalize_frames(r["keypoints"], r["handedness"], aspect=aspect, dims=dims)
+    hands = r["handedness"].astype(np.int8)
+    if fix_handedness and (hands != 0).any():
+        hands = np.full_like(hands, 1 if (hands > 0).sum() >= (hands < 0).sum() else -1)
+    x = normalize_frames(r["keypoints"], hands, aspect=aspect, dims=dims)
+    labels, rep = r["labels"].astype(np.int64), r["rep"].astype(np.int64)
+    n = int(round(label_shift_s * (float(r["fps"]) or 30.0)))
+    if 0 < n < len(labels):
+        labels = np.concatenate([np.full(n, labels[0]), labels[:-n]])
+        rep = np.concatenate([np.full(n, rep[0]), rep[:-n]])
     return {
         "x": x,
-        "labels": r["labels"],
-        "rep": r["rep"],
+        "labels": labels,
+        "rep": rep,
         "t": r["t"],
         "label_names": [str(s) for s in r["label_names"]],
         "participant": str(r["participant"]),

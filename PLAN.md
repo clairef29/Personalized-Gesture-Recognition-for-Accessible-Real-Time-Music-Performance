@@ -62,7 +62,33 @@ Ordered by value for the final report:
 7. **Latency:** true end-to-end with sound (slow-motion video of hand + speaker).
 8. **Qualitative:** confusion matrices, t-SNE of embeddings.
 9. **User study:** participants play a chord progression, measure success rate.
-10. **Live demo** for the poster session (stable, with sound).
+10. **Music interface** (needed for the user study and the demo), in this order:
+    - **direct audio output** from Python (`sounddevice`), so sound works on Mac and Windows
+      with no synth setup; keep MIDI for nicer sounds;
+    - **user-defined mapping by gesture name**, with chord or note names converted to MIDI:
+      `live.py --map fist=C,peace=Am,thumb=G7` or single notes `fist=C4,peace=E4`
+      (today `--progression` maps by recording order and only knows C-major chords);
+    - **live enrollment** in `live.py`: "show me each gesture 3 times", then play
+      (today enrollment reads a `record.py` recording);
+    - **second hand as a voicing modifier** (optional, rule-based finger count, no learning,
+      no new recordings). The main hand picks the chord root with its personalized gestures;
+      the modifier hand picks the voicing:
+
+      | Modifier hand | Plays (root C) |
+      |---------------|----------------|
+      | absent | the chord mapped to the gesture (one-hand users keep full use) |
+      | fist | single note: C |
+      | 1 finger | power chord (5): C-G |
+      | 2 fingers | major: C-E-G |
+      | 3 fingers | minor: C-Eb-G |
+      | 4 fingers | dominant 7: C-E-G-Bb |
+      | 5 fingers | minor 7: C-Eb-G-Bb |
+
+      Needs MediaPipe with 2 hands (~6 ms/frame now, so there is room) and a reliable way
+      to tell the hands apart: use image position fixed at start-up, not MediaPipe's
+      left/right label (it flips). When the modifier changes while a chord sounds, re-voice
+      the chord. Two-hand *gestures* (both hands forming one gesture) are out of scope.
+11. **Live demo** for the poster session (stable, with sound).
 
 ## Recording protocol (per participant, ~25 min)
 
