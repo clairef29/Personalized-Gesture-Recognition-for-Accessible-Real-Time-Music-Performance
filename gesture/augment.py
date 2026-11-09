@@ -21,15 +21,26 @@ def jitter(x, sigma=0.02):
 
 
 def tremor(x, amp=(0.0, 0.08), freq=(4.0, 12.0), fps=30.0):
-    """Sinusoidal whole-hand displacement (4-12 Hz pathological tremor band) + small per-joint part."""
+    """Synthetic tremor in the 4-12 Hz band, in normalized (wrist-origin) coordinates.
+
+    Whole-hand translation is cancelled by wrist normalization, so tremor appears as an
+    oscillating rotation about the wrist (amplitude `amp` radians) plus per-joint
+    oscillation growing with distance from the wrist (amplitude `amp` palm units at a
+    distance of one palm).
+    """
     B, W = x.shape[:2]
-    A = torch.empty(B, 1, 1, 1, device=x.device).uniform_(*amp)
-    f = torch.empty(B, 1, 1, 1, device=x.device).uniform_(*freq)
-    phase = torch.rand(B, 1, 1, x.shape[-1], device=x.device) * 2 * math.pi
-    t = torch.arange(W, device=x.device).float().view(1, W, 1, 1) / fps
-    hand = A * torch.sin(2 * math.pi * f * t + phase)
-    joint = 0.3 * A * torch.sin(2 * math.pi * f * t + 2 * math.pi * torch.rand_like(x[:, :1]))
-    return x + hand + joint
+    A = torch.empty(B, 1, device=x.device).uniform_(*amp)
+    f = torch.empty(B, 1, device=x.device).uniform_(*freq)
+    t = torch.arange(W, device=x.device).float().view(1, W) / fps
+    th = A * torch.sin(2 * math.pi * f * t + 2 * math.pi * torch.rand(B, 1, device=x.device))  # (B, W)
+    c, s = torch.cos(th)[..., None], torch.sin(th)[..., None]
+    xr, yr = x[..., 0], x[..., 1]
+    rot = torch.stack([c * xr - s * yr, s * xr + c * yr], -1)
+    x = torch.cat([rot, x[..., 2:]], -1)
+    dist = x[..., :2].norm(dim=-1, keepdim=True)  # (B, W, 21, 1)
+    phase = 2 * math.pi * torch.rand(B, 1, 21, x.shape[-1], device=x.device)
+    joint = A[..., None, None] * dist * torch.sin(2 * math.pi * f[..., None, None] * t[..., None, None] + phase)
+    return x + joint
 
 
 def keypoint_dropout(x, p=0.05):
