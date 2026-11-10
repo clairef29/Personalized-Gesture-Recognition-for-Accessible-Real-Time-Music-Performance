@@ -1,0 +1,12 @@
+# Conda environment for the project.
+#   conda env create -f environment.yml
+#   conda activate CS230
+# Python packages come from requirements.txt (pip wheels for torch/mediapipe).
+name: CS230
+channels:
+  - conda-forge
+dependencies:
+  - python=3.13
+  - pip
+  - pip:
+      - -r requirements.txt
