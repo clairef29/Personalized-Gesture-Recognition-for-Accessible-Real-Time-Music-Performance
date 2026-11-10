@@ -4,12 +4,12 @@
     \toprule
     Method & False triggers/min $\downarrow$ & Gesture hit rate $\uparrow$ & Wrong-gesture triggers $\downarrow$ \\
     \midrule
-    k-NN on keypoints              & 13.78\,{\scriptsize$\pm$6.40} & 0.97\,{\scriptsize$\pm$0.02} & 2.3 \\
-    Per-user MLP                   & 13.35\,{\scriptsize$\pm$2.80} & 0.94\,{\scriptsize$\pm$0.04} & 3.7 \\
-    Prototypical, no threshold     & 15.73\,{\scriptsize$\pm$7.82} & 0.96\,{\scriptsize$\pm$0.01} & 7.0 \\
-    Prototypical encoder (ours)    & 9.71\,{\scriptsize$\pm$9.72} & 0.96\,{\scriptsize$\pm$0.03} & 3.3 \\
+    k-NN on keypoints              & 24.08\,{\scriptsize$\pm$12.39} & 0.92\,{\scriptsize$\pm$0.05} & 6.3 \\
+    Per-user MLP                   & 17.83\,{\scriptsize$\pm$6.87} & 0.92\,{\scriptsize$\pm$0.04} & 5.8 \\
+    Prototypical, no threshold     & 15.20\,{\scriptsize$\pm$11.60} & 0.92\,{\scriptsize$\pm$0.05} & 3.7 \\
+    Prototypical encoder (ours)    & 7.23\,{\scriptsize$\pm$3.96} & 0.89\,{\scriptsize$\pm$0.06} & 2.2 \\
     \bottomrule
   \end{tabular}
-  \caption{Streaming replay of each held-out recording frame by frame with hysteresis ($n_\text{on} = n_\text{off} = 3$), $K=5$. False triggers are chord onsets during rest or transitions; hit rate is the fraction of held-out gesture repetitions that triggered the right chord. Mean $\pm$ std over 3 participants.}
+  \caption{Streaming replay of each held-out recording frame by frame with hysteresis ($n_\text{on} = n_\text{off} = 3$), $K=5$. False triggers are chord onsets during rest or transitions; hit rate is the fraction of held-out gesture repetitions that triggered the right chord. Mean $\pm$ std over 6 participants.}
   \label{tab:stream}
 \end{table}

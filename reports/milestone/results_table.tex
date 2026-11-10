@@ -4,12 +4,12 @@
     \toprule
     Method & $K=1$ & $K=3$ & $K=5$ & $K=10$ \\
     \midrule
-    k-NN on keypoints              & 0.56\,{\scriptsize$\pm$0.01} & 0.63\,{\scriptsize$\pm$0.05} & 0.68\,{\scriptsize$\pm$0.05} & 0.67\,{\scriptsize$\pm$0.09} \\
-    Per-user MLP                   & 0.52\,{\scriptsize$\pm$0.02} & 0.62\,{\scriptsize$\pm$0.05} & 0.67\,{\scriptsize$\pm$0.06} & 0.67\,{\scriptsize$\pm$0.08} \\
-    Prototypical, no threshold     & \textbf{0.67}\,{\scriptsize$\pm$0.08} & 0.72\,{\scriptsize$\pm$0.08} & 0.73\,{\scriptsize$\pm$0.08} & 0.71\,{\scriptsize$\pm$0.09} \\
-    Prototypical encoder (ours)    & 0.33\,{\scriptsize$\pm$0.06} & \textbf{0.78}\,{\scriptsize$\pm$0.05} & \textbf{0.81}\,{\scriptsize$\pm$0.04} & \textbf{0.79}\,{\scriptsize$\pm$0.07} \\
+    k-NN on keypoints              & 0.51\,{\scriptsize$\pm$0.06} & 0.58\,{\scriptsize$\pm$0.08} & 0.60\,{\scriptsize$\pm$0.10} & 0.59\,{\scriptsize$\pm$0.12} \\
+    Per-user MLP                   & 0.48\,{\scriptsize$\pm$0.06} & 0.57\,{\scriptsize$\pm$0.08} & 0.61\,{\scriptsize$\pm$0.09} & 0.60\,{\scriptsize$\pm$0.11} \\
+    Prototypical, no threshold     & \textbf{0.66}\,{\scriptsize$\pm$0.09} & 0.70\,{\scriptsize$\pm$0.09} & 0.70\,{\scriptsize$\pm$0.09} & 0.68\,{\scriptsize$\pm$0.11} \\
+    Prototypical encoder (ours)    & 0.32\,{\scriptsize$\pm$0.11} & \textbf{0.71}\,{\scriptsize$\pm$0.08} & \textbf{0.74}\,{\scriptsize$\pm$0.09} & \textbf{0.72}\,{\scriptsize$\pm$0.12} \\
     \bottomrule
   \end{tabular}
-  \caption{Macro-F1 over each participant's gestures plus ``no gesture'', on held-out participants (leave-one-participant-out, mean $\pm$ std over 3 participants, 20 episodes each). Our encoder is trained on the other participants only, without public data. Best per column in bold.}
+  \caption{Macro-F1 over each participant's gestures plus ``no gesture'', on held-out participants (leave-one-participant-out, mean $\pm$ std over 6 participants, 20 episodes each). Our encoder is trained on the other participants only, without public data. Best per column in bold.}
   \label{tab:results}
 \end{table}
