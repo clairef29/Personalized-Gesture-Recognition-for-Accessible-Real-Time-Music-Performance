@@ -88,11 +88,13 @@ about 25\,min per participant: 6 self-chosen gestures with 15 repetitions in the
 fingers only, wrist only, and reduced amplitude. Participants give verbal consent and
 are identified by anonymous ids.
 
-So far we have recorded \tbd{P participants (target: 6--10)}, for a total of
-\tbd{T minutes / N windows}. A pilot recording on one author (3 gestures $\times$ 5
-repetitions, 84\,s, 2{,}518 frames at 30\,fps) validated the tool: the hand was missed in
-only 0.1\% of frames. All splits are by participant (\tbd{P\_train / P\_val / P\_test},
-or leave-one-participant-out), so test users are never seen during training.
+A pilot recording on one author (3 gestures $\times$ 5 repetitions, 84\,s) validated the
+tool. So far we have recorded 6 participants in the normal condition (the constrained
+conditions are next): each chose 6 gestures (7 for one participant), performed at least
+15 times, for 48\,min of data in total ($\approx$8\,min per participant, 42{,}629
+windows). Recordings run at 27--30\,fps and the hand is missed in under 1\% of frames.
+All evaluations are leave-one-participant-out: each participant is held out in turn, the
+encoder is trained on the other 5, so test users are never seen during training.
 
 \paragraph{Preprocessing and augmentation.}
 Keypoints are translated so the wrist is at the origin and scaled by palm size (the
@@ -114,8 +116,8 @@ a rule-based gesture (number of extended fingers), temporal hysteresis, and MIDI
 through \texttt{pygame.midi}. This lets us measure latency independently of the model.
 On a MacBook Air (Apple silicon, CPU only, 640$\times$480 input), the pipeline runs at
 29.8\,fps, limited by the camera, and hand-landmark detection takes 5.8\,ms per frame on
-average (95th percentile 6.3\,ms). End-to-end latency including camera exposure and
-sound output is \tbd{Y ms (slow-motion video of hand and speaker)}.
+average (95th percentile 6.3\,ms). End-to-end latency, including camera exposure and
+sound output, will be measured by filming hand and speaker in slow motion.
 
 \paragraph{Encoder.}
 Let $x \in \mathbb{R}^{W \times 21 \times 2}$ be a normalized window of keypoints. Each
@@ -210,7 +212,24 @@ Table~\ref{tab:stream} the streaming behavior that a player actually hears.
 \input{results_table}
 \input{results_stream}
 
-\tbd{Interpretation of the two tables, to write once all participants are in.}
+\paragraph{Main results.}
+From $K=3$ on, our prototypical encoder with rejection is the best method: at $K=5$ it
+reaches a macro-F1 of 0.74 against 0.60 for $k$-NN and 0.61 for the per-user MLP, and it
+beats both baselines on each of the 6 held-out participants, not only on average.
+Performance plateaus after $K=5$, which suggests that 3 to 5 repetitions per gesture are
+enough for enrollment. Without the threshold, the same encoder obtains a similar F1
+(0.70 at $K=5$), but the threshold matters where a player would hear it: it halves
+false triggers during rest and transitions (7.2 versus 15.2 per minute, and 24.1 for
+$k$-NN) and reduces wrong-gesture triggers, at the cost of a slightly lower hit rate
+(0.89 versus 0.92). The threshold fails at $K=1$ (0.32 versus 0.66 without it): it is
+the 95th percentile of support distances, which a single repetition underestimates, so
+almost every input is rejected; we will pool distance statistics across gestures or
+fall back to a global threshold at small $K$. Finally, the spread across participants is
+large ($\pm$0.09): the two hardest participants reach only about 0.65 with our method,
+and baselines produce up to 40 false triggers per minute on them. Inspection shows that
+errors concentrate on gestures that resemble the participant's natural rest posture
+(e.g.\ a loose fist), which motivates warning users at enrollment when a gesture is too
+close to their rest prototype.
 
 \paragraph{Pilot.}
 On the pilot recording (one participant, 3 gestures, 5 repetitions, so $K \le 4$), the
@@ -233,7 +252,6 @@ the hysteresis alone adds $n_\text{on}$ frames, i.e.\ 100\,ms at 30\,fps, before
 starts. Meeting the 50\,ms target will require a shorter confirmation ($n_\text{on} \le 1$
 with a stricter threshold) or triggering on a partial window; we will quantify the
 resulting trade-off with false triggers per minute.
-\tbd{False triggers per minute on free-movement segments: Y (needs full recordings).}
 
 % \begin{figure}[h]
 %   \centering
