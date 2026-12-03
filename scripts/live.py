@@ -32,7 +32,7 @@ import torch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from gesture.music import AudioOut, VOICINGS, midi_to_name, parse_chord, parse_map, revoice  # noqa: E402
+from gesture.music import AudioOut, VOICINGS, display_name, midi_to_name, parse_chord, parse_map, revoice  # noqa: E402
 from gesture.preprocess import fill_missing, normalize_frames  # noqa: E402
 from gesture.realtime import (CHORDS, DEFAULT_PROGRESSION, HandTracker, LatencyLog, MidiOut,  # noqa: E402
                               Trigger, draw_hand, now_ms, open_camera)
@@ -313,7 +313,7 @@ def main():
         for p, col in ((kp, (0, 255, 0)), (mod_kp, (255, 160, 0))):
             if p is not None and not np.isnan(p).any():
                 draw_hand(view, np.column_stack([1 - p[:, 0], p[:, 1:]]), col)
-        rows = [(names[g], chord_for(g)[0]) for g in range(1, len(names))]
+        rows = [(names[g], display_name(chord_for(g)[0])) for g in range(1, len(names))]
         if active and mod_state is not None:
             rows[active - 1] = (rows[active - 1][0], f"{midi_to_name(target[0])[:-1]} {VOICINGS[mod_state][0]}")
         notes = [f"modifier hand: {mod_state if mod_state is not None else 'none'}"] if args.modifier else []

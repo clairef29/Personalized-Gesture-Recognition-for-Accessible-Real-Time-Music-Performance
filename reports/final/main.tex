@@ -166,9 +166,15 @@ between which F1 is nearly flat (Fig.~\ref{fig:alpha}). The live instrument uses
 and $\alpha_{10}=1.25$.
 
 \paragraph{Triggering and sound.} A chord starts after $n_\text{on}=3$ consecutive frames
-agree on a gesture and stops after $n_\text{off}=3$ frames of ``no gesture''. Players map
-each gesture to any chord or single note by name (e.g.\ \texttt{pizza=C,five=Am}), enroll
-live in the instrument window, and hear a built-in synthesizer with no MIDI setup. An
+agree on a gesture and stops after $n_\text{off}$ frames of ``no gesture'' ($n_\text{off}=3$ in
+all evaluations; the player can lengthen it so that the chord holds through a transition and
+changes directly to the next one). A setup window lets players name their gestures and pick
+for each a root note, a chord type (11 types, or a single note) and the octave it starts in,
+choose a new or saved enrollment, and set this hold time, with no command line. They then
+enroll live in the instrument window, which shows the gesture-to-chord map and the chord
+being played, and warns when two enrolled gestures look alike (prototypes closer than twice
+the sum of their 95th-percentile radii $\tau$). A built-in synthesizer plays the sound with no MIDI setup and
+re-strikes every note on a chord change, including notes shared with the previous chord. An
 optional second hand selects the voicing by finger count (fist: single note, one finger:
 power chord, two: major, three: minor, four: dominant seventh, five: minor seventh), with
 no learning, so the instrument stays fully playable with one hand.

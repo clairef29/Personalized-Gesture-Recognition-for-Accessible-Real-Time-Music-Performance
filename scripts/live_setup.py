@@ -26,20 +26,29 @@ DEFAULT = {"gestures": [["pizza", "C"], ["five", "Am"], ["peace", "G7"]], "k": 3
 FPS = 30.0
 
 
-def chord_name(root, kind):
-    """('G', 'minor') -> 'Gm'; ('E', 'single note') -> '.E4'."""
-    return f".{root}4" if TYPES[kind] == "." else root + TYPES[kind]
+OCTAVES = {"2 (very low)": 2, "3 (low)": 3, "4 (middle)": 4, "5 (high)": 5, "6 (very high)": 6}
+OCT_LABEL = {v: k for k, v in OCTAVES.items()}
+
+
+def chord_name(root, kind, octave=4):
+    """('G', 'minor', 4) -> 'Gm'; ('B', 'minor', 3) -> 'Bm@3'; ('E', 'single note', 4) -> '.E4'.
+    The octave is the one the root (lowest note) starts in; 4 starts at middle C."""
+    if TYPES[kind] == ".":
+        return f".{root}{octave}"
+    return root + TYPES[kind] + ("" if octave == 4 else f"@{octave}")
 
 
 def split_chord(name):
-    """'Gm' -> ('G', 'minor'); '.E4' -> ('E', 'single note'); unknown -> ('C', 'major')."""
-    m = re.fullmatch(r"(\.?)([A-G][#b]?)(.*)", name.strip())
+    """'Gm' -> ('G', 'minor', 4); 'Bm@3' -> ('B', 'minor', 3); '.E3' -> ('E', 'single note', 3)."""
+    m = re.fullmatch(r"(\.?)([A-G][#b]?)([^@]*?)(?:@(\d))?", name.strip())
     if not m:
-        return "C", "major"
+        return "C", "major", 4
     root = ENHARMONIC.get(m.group(2), m.group(2))
     if m.group(1):
-        return root, "single note"
-    return root, SUFFIX_TO_TYPE.get(m.group(3), "major")
+        o = m.group(3)
+        return root, "single note", int(o) if o.isdigit() and int(o) in OCT_LABEL else 4
+    o = int(m.group(4)) if m.group(4) else 4
+    return root, SUFFIX_TO_TYPE.get(m.group(3), "major"), o if o in OCT_LABEL else 4
 
 
 def load_config():
@@ -131,22 +140,24 @@ def run_setup():
 
     # --- gesture table
     table = card(frm, 2, "Gestures and chords")
-    for j, t in enumerate(("Gesture", "Note", "Chord type")):
+    for j, t in enumerate(("Gesture", "Note", "Chord type", "Octave")):
         ttk.Label(table, text=t, style="Hint.TLabel").grid(row=1, column=j, sticky="w")
-    rows = []  # [name_var, chord_var, (entry, note menu, type menu, remove button)]
+    rows = []  # [name_var, chord_var, (entry, note menu, type menu, octave menu, remove button)]
 
     def redraw():
         for i, (_, _, ws) in enumerate(rows):
             for j, w in enumerate(ws):
                 w.grid(row=i + 2, column=j, sticky="w", padx=(0, 8), pady=3)
         add_btn.grid(row=len(rows) + 2, column=0, sticky="w", pady=(8, 0))
+        oct_hint.grid(row=len(rows) + 3, column=0, columnspan=5, sticky="w", pady=(6, 0))
 
     def add_row(name="", chord="C"):
-        r0, t0 = split_chord(chord)
+        r0, t0, o0 = split_chord(chord)
         nv, rv, tv = tk.StringVar(value=name), tk.StringVar(value=r0), tk.StringVar(value=t0)
-        cv = tk.StringVar(value=chord_name(r0, t0))
-        for v in (rv, tv):
-            v.trace_add("write", lambda *_: cv.set(chord_name(rv.get(), tv.get())))
+        ov = tk.StringVar(value=OCT_LABEL[o0])
+        cv = tk.StringVar(value=chord_name(r0, t0, o0))
+        for v in (rv, tv, ov):
+            v.trace_add("write", lambda *_: cv.set(chord_name(rv.get(), tv.get(), OCTAVES[ov.get()])))
         row = [nv, cv]
 
         def remove():
@@ -157,11 +168,14 @@ def run_setup():
         row.append((ttk.Entry(table, textvariable=nv, width=16),
                     ttk.Combobox(table, textvariable=rv, values=ROOTS, width=4, state="readonly"),
                     ttk.Combobox(table, textvariable=tv, values=list(TYPES), width=11, state="readonly"),
+                    ttk.Combobox(table, textvariable=ov, values=list(OCTAVES), width=12, state="readonly"),
                     ttk.Button(table, text="Remove", width=8, command=remove)))
         rows.append(row)
         redraw()
 
     add_btn = ttk.Button(table, text="+  Add gesture", command=lambda: add_row())
+    oct_hint = ttk.Label(table, text="Octave: where the lowest note starts. 4 starts at middle C, "
+                                     "so B in octave 3 is the B just below it.", style="Hint.TLabel")
 
     def load_rows(pairs):
         for _, _, ws in list(rows):

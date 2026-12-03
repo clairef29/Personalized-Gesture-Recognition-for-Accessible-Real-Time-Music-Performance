@@ -7,6 +7,8 @@ Chord / note names used in `live.py --map`:
   Csus2, Csus4     suspended              C5             power chord (root + fifth)
   .C4, .Eb3, .G5   a SINGLE note: a dot, the note, its octave (.C4 is middle C). The dot
                    avoids clashes such as C5 (power chord) and C7 (seventh chord).
+  Bm@3, C@5        a chord with its root in another octave (default 4: root from middle C
+                   up to B4), e.g. Bm@3 starts on the B just below middle C.
 """
 import re
 import threading
@@ -39,11 +41,27 @@ def parse_chord(name, octave=4):
         if not re.fullmatch(r"-?\d", rest):
             raise ValueError(f"single notes need an octave, e.g. .C4 (got {name!r})")
         return [12 * (int(rest) + 1) + pc]
+    if "@" in name:
+        name, oct_s = name.split("@", 1)
+        if not re.fullmatch(r"-?\d", oct_s):
+            raise ValueError(f"octave after @ must be a digit, e.g. Bm@3 (got {name!r})")
+        octave = int(oct_s)
     pc, quality = _root(name)
     if quality not in QUALITIES:
         raise ValueError(f"unknown chord quality {quality!r} in {name!r}; known: {sorted(QUALITIES)}")
     root = 12 * (octave + 1) + pc
     return [root + i for i in QUALITIES[quality]]
+
+
+def display_name(name):
+    """Short label for the screen: 'Bm@3' -> 'Bm low', 'C@5' -> 'C high', '.B3' -> 'B3'."""
+    if name.startswith("."):
+        return name[1:]
+    if "@" in name:
+        base, o = name.split("@", 1)
+        d = int(o) - 4
+        return base if d == 0 else f"{base} {'low' if d < 0 else 'high'}{abs(d) if abs(d) > 1 else ''}"
+    return name
 
 
 def parse_map(spec):
