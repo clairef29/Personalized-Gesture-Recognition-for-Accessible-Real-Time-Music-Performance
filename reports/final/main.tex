@@ -255,7 +255,13 @@ we do at test time, distances from windows to class means, which also makes the 
 threshold meaningful. Since most errors are between a gesture and ``no gesture'' (below), we
 also forced ``no gesture'' into every training episode instead of 6 random classes: false
 triggers go from 6.4 to 5.9 per minute but not consistently (fewer for 4 of 9, $p=1.0$), and
-F1 is unchanged; we keep the simpler sampling.
+F1 is unchanged; we keep the simpler sampling. Finally, because playing live showed that turning
+the hand breaks recognition (our normalization is not rotation-invariant), we added rotated
+copies ($\pm15^\circ$) of the enrollment windows (first seed, $K=5$): F1 on queries rotated by up
+to $\pm35^\circ$ rises from 0.66 to 0.71, but unrotated F1 drops from 0.76 to 0.74 and false
+triggers go from 4.5 to 7.4 per minute (more for 7 of 9 participants; $\pm30^\circ$ is worse),
+because wider prototypes also accept rest and transition poses. Varying the hand during the
+enrollment itself is the safer way to cover orientation.
 
 \paragraph{Rejection at small $K$.} At the milestone, the fixed threshold collapsed at
 $K=1$ (macro-F1 0.29 versus 0.67 without it), because the windows of a single
@@ -274,7 +280,22 @@ gesture start (prompt + 300\,ms); with $n_\text{on}=3$, the per-participant medi
 averages 14\,ms but ranges from $-167$ to $+331$\,ms, because people react to the prompt
 faster or slower than the 300\,ms we assume. This measures the classifier's decision delay,
 not the delay a player hears, which also includes camera, tracking and audio.
-\tbd{Optional: end-to-end latency from a 240\,fps video of hand and screen.}
+To measure what a player experiences, we filmed the hand and the laptop screen together at
+120\,fps (8.3\,ms per frame) while one of us played with her own four-gesture enrollment, and
+counted frames from the moment the hand reached a new pose to the moment its chord appeared on
+screen (the sound is requested in the same step, plus the 19\,ms buffer). Over 15 chord changes
+the median delay is 550\,ms (range 250--1000\,ms): about 400\,ms into ``five'' and ``pizza'', and
+610\,ms into ``thumbs up'' and ``peace'', the gestures whose enrollment gave the tightest
+thresholds. This is far from the tens of milliseconds musicians expect, and our offline delay
+measure, which assumes when the gesture starts, did not reveal it. The 16-frame window (533\,ms)
+is the main cause: it has to contain mostly the new pose before its embedding falls inside the
+threshold. Two offline tests confirm the lever and its cost. Feeding the first-seed encoder only
+the last 8 frames of each window starts chords 121\,ms earlier for every participant but raises
+false triggers from 4.5 to 6.5 per minute. Retraining with $W=8$ (3 seeds) starts chords
+179\,ms earlier (earlier for all 9 participants, $p=0.004$), at the cost of 0.73 instead of
+0.76 macro-F1 at $K=5$ (lower for 9 of 9) and 9.4 instead of 6.4 false triggers per minute
+(more for 7 of 9, $p=0.03$). Shorter windows thus trade silence for speed; a per-frame onset
+detector whose chord the windowed encoder then confirms or cancels may avoid the trade.
 
 \paragraph{Robustness to tremor.} We add a 4--12\,Hz oscillation (rotation about the wrist plus
 per-joint motion growing with distance from the wrist) to every window of the held-out

@@ -18,6 +18,7 @@ CONFIGS = {
     "gru": ["results/lopo_gru", "results/lopo_gru_s1", "results/lopo_gru_s2"],
     "supcon": ["results/lopo_supcon", "results/lopo_supcon_s1", "results/lopo_supcon_s2"],
     "hagrid": ["results/lopo_hagrid"],
+    "w8": ["results/lopo_w8_s0", "results/lopo_w8_s1", "results/lopo_w8_s2"],
 }
 
 
@@ -37,7 +38,8 @@ def load_run(d):
         st = r["stream"][OURS]
     return {"pids": pids, "f1": f1, "f1_mean": means,
             "ft": np.array([s["false_triggers_per_min"] for s in st]),
-            "hit": np.array([s["rep_hit_rate"] for s in st])}
+            "hit": np.array([s["rep_hit_rate"] for s in st]),
+            "delay": np.array([s.get("onset_delay_ms") or np.nan for s in st])}
 
 
 def main():
@@ -50,17 +52,20 @@ def main():
         for k in KS:
             v = [r["f1_mean"][k] for r in rs]
             o[f"f1_K{k}"] = [float(np.mean(v)), float(np.std(v))]
-        for key in ("ft", "hit"):
-            v = [r[key].mean() for r in rs]
+        for key in ("ft", "hit", "delay"):
+            v = [np.nanmean(r[key]) for r in rs]
             o[key] = [float(np.mean(v)), float(np.std(v))]
             o[key + "_per_seed"] = [float(x) for x in v]
         o["f1_K5_per_seed"] = [float(r["f1_mean"]["5"]) for r in rs]
         if c != "ours":
             n = min(len(rs), len(base))
-            for key, get in (("f1_K5", lambda r: r["f1"]["5"]), ("ft", lambda r: r["ft"]), ("hit", lambda r: r["hit"])):
-                a = np.mean([get(r) for r in rs[:n]], 0)
-                b = np.mean([get(r) for r in base[:n]], 0)
-                o[f"paired_{key}"] = {"mean_diff": float((a - b).mean()), "better_in": int((a > b).sum() if key != "ft" else (a < b).sum()),
+            for key, get in (("f1_K5", lambda r: r["f1"]["5"]), ("ft", lambda r: r["ft"]), ("hit", lambda r: r["hit"]),
+                             ("delay", lambda r: r["delay"])):
+                a = np.nanmean([get(r) for r in rs[:n]], 0)
+                b = np.nanmean([get(r) for r in base[:n]], 0)
+                ok = ~(np.isnan(a) | np.isnan(b))
+                a, b = a[ok], b[ok]
+                o[f"paired_{key}"] = {"mean_diff": float((a - b).mean()), "better_in": int((a > b).sum() if key not in ("ft", "delay") else (a < b).sum()),
                                       "n": len(a), "p": float(wilcoxon(a, b).pvalue)}
         out[c] = o
         print(c, json.dumps(o))

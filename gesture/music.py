@@ -82,7 +82,8 @@ class AudioOut:
     def __init__(self, samplerate=48000, blocksize=256, volume=0.25, device=None):
         import sounddevice as sd
         self.sr, self.volume = samplerate, volume
-        self.voices = {}  # note -> dict(phase, env, age, release)
+        self.voices = {}  # voice id -> dict(note, phase, age, release)
+        self.next_id = 0
         self.lock = threading.Lock()
         self.stream = sd.OutputStream(samplerate=samplerate, blocksize=blocksize, channels=1, dtype="float32",
                                       latency="low", device=device, callback=self._callback)
@@ -96,8 +97,8 @@ class AudioOut:
         buf = np.zeros(frames, np.float32)
         with self.lock:
             dead = []
-            for n, v in self.voices.items():
-                f = 440.0 * 2 ** ((n - 69) / 12)
+            for vid, v in self.voices.items():
+                f = 440.0 * 2 ** ((v["note"] - 69) / 12)
                 age = v["age"] + t
                 attack = np.clip(age / 0.005, 0, 1)
                 sustain = 0.55 + 0.45 * np.exp(-age / 0.35)
@@ -105,26 +106,27 @@ class AudioOut:
                 if v["release"] is not None:
                     env = env * np.clip(1 - (age - v["release"]) / 0.12, 0, 1)
                     if age[-1] - v["release"] > 0.12:
-                        dead.append(n)
+                        dead.append(vid)
                 ph = v["phase"] + 2 * np.pi * f * t
                 tone = sum(a * np.sin(h * ph) * np.exp(-age * h * 0.8) for h, a in
                            zip(range(1, len(self.HARMONICS) + 1), self.HARMONICS))
                 buf += (env * tone).astype(np.float32)
                 v["phase"] = (v["phase"] + 2 * np.pi * f * frames / self.sr) % (2 * np.pi)
                 v["age"] += frames / self.sr
-            for n in dead:
-                del self.voices[n]
+            for vid in dead:
+                del self.voices[vid]
         out[:, 0] = np.tanh(self.volume * buf)
 
     def play(self, notes):
+        """Strike a new chord: every note is re-struck, including notes shared with the previous
+        chord (as on a piano); the previous voices fade out over 120 ms, so there is no click."""
         with self.lock:
-            for n, v in self.voices.items():
-                if n not in notes and v["release"] is None:
+            for v in self.voices.values():
+                if v["release"] is None:
                     v["release"] = v["age"]
             for n in notes:
-                v = self.voices.get(n)
-                if v is None or v["release"] is not None:  # (re)strike
-                    self.voices[n] = {"phase": 0.0, "age": 0.0, "release": None}
+                self.voices[self.next_id] = {"note": n, "phase": 0.0, "age": 0.0, "release": None}
+                self.next_id += 1
         self.sounding = list(notes)
 
     def stop(self):

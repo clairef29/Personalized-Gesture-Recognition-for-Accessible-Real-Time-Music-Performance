@@ -1,0 +1,23 @@
+{
+ "video": "IMG_2578.MOV (iPhone slow motion, 120 fps capture, exported at 30 fps; kept outside the repo in ~/latency)",
+ "method": "frames from the hand reaching the new pose to the chord appearing in the on-screen panel, inspected every 4 frames (33 ms); slow-motion ramps at start/end excluded",
+ "enrollment": "live, 4 gestures: pizza=Am, five=F, peace=Dm, thumb=G",
+ "excluded": "2 re-acquisitions of pizza after a dropout (pose held well before the chord appeared, no onset to time)",
+ "changes_ms": [
+  {"frame": 695,  "to": "five",  "ms": 250},
+  {"frame": 855,  "to": "thumb", "ms": 570},
+  {"frame": 1031, "to": "peace", "ms": 700},
+  {"frame": 1198, "to": "pizza", "ms": 567},
+  {"frame": 1354, "to": "five",  "ms": 315},
+  {"frame": 1482, "to": "pizza", "ms": 380},
+  {"frame": 1602, "to": "five",  "ms": 400},
+  {"frame": 1763, "to": "thumb", "ms": 550},
+  {"frame": 1938, "to": "peace", "ms": 650},
+  {"frame": 2154, "to": "pizza", "ms": 1000},
+  {"frame": 2334, "to": "peace", "ms": 700},
+  {"frame": 2726, "to": "five",  "ms": 350},
+  {"frame": 2842, "to": "pizza", "ms": 400},
+  {"frame": 2986, "to": "thumb", "ms": 567},
+  {"frame": 3158, "to": "pizza", "ms": 480}
+ ]
+}

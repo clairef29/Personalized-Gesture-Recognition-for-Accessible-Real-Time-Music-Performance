@@ -9,5 +9,7 @@ results/**
 !results/*/results_normalized.json
 !results/*/errors.json
 !results/*/sweeps.json
+!results/lopo/enroll_rotation.json
+!results/lopo/short_window.json
 models/*.task
 .DS_Store
