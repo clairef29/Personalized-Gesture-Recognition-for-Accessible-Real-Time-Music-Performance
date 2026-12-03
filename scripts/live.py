@@ -1,5 +1,7 @@
 """Live instrument: webcam -> MediaPipe -> personalized gesture -> chord, with latency logging.
 
+Easiest: open the setup window (gesture names, chords, enrollment, transition hold):
+  python scripts/live.py
 Play with your own gestures (enroll live, then play; sound comes straight from the laptop):
   python scripts/live.py --gestures pizza,five,peace --k 3 --map pizza=C,five=Am,peace=G7
 Reuse an enrollment (saved by the command above in results/enroll/, or any record.py file):
@@ -47,6 +49,46 @@ def count_fingers(kp):
     n = sum(d(tip, 0) > 1.15 * d(pip, 0) for tip, pip in ((8, 6), (12, 10), (16, 14), (20, 18)))
     n += d(4, 17) > 1.2 * d(3, 17)
     return int(n)
+
+
+ACCENT = (224, 125, 37)  # BGR of #257DE0
+PANEL_W = 300
+
+
+def _text(img, txt, org, scale, color, thick=1):
+    cv2.putText(img, txt, org, cv2.FONT_HERSHEY_DUPLEX, scale, color, thick, cv2.LINE_AA)
+
+
+def side_panel(height, rows, active, raw, notes=()):
+    """Chord legend to the right of the camera view. rows: [(gesture, chord label)], 1-based
+    indices active (sounding) and raw (current per-frame guess)."""
+    dark, muted, white = (30, 30, 30), (120, 120, 120), (255, 255, 255)
+    p = np.full((height, PANEL_W, 3), 245, np.uint8)
+    cv2.line(p, (0, 0), (0, height), (210, 210, 210), 1)
+    _text(p, "NOW PLAYING", (20, 34), 0.5, muted)
+    _text(p, rows[active - 1][1] if active else "-", (20, 92), 1.9, dark if active else (180, 180, 180), 2)
+    _text(p, rows[active - 1][0] if active else "rest", (20, 122), 0.6, muted)
+    _text(p, "GESTURES", (20, 168), 0.5, muted)
+    y = 182
+    step = max(30, min(48, (height - 182 - 50 - 26 * len(notes)) // max(len(rows), 1)))
+    for i, (g, c) in enumerate(rows, 1):
+        box = (12, y), (PANEL_W - 12, y + step - 8)
+        on = i == active
+        if on:
+            cv2.rectangle(p, *box, ACCENT, -1)
+        elif i == raw:
+            cv2.rectangle(p, *box, (170, 170, 170), 1)
+        mid = y + (step - 8) // 2 + 8
+        _text(p, g, (24, mid), 0.65, white if on else dark)
+        (tw, _), _ = cv2.getTextSize(c, cv2.FONT_HERSHEY_DUPLEX, 0.8, 2)
+        _text(p, c, (PANEL_W - 24 - tw, mid + 1), 0.8, white if on else dark, 2)
+        y += step
+    for n in notes:
+        y += 8
+        _text(p, n, (20, y + 16), 0.45, (0, 110, 210))
+        y += 18
+    _text(p, "Q: quit", (20, height - 18), 0.45, muted)
+    return p
 
 
 def enroll_live(cap, tracker, gestures, K, out_dir="results/enroll", rest_s=10.0):
@@ -140,7 +182,18 @@ def main():
     ap.add_argument("--midi-port", default=None)
     ap.add_argument("--camera", type=int, default=0)
     ap.add_argument("--seconds", type=float, default=0, help="stop automatically after N s (0 = until Q)")
+    ap.add_argument("--gui", action="store_true",
+                    help="open the setup window (default when neither --gestures nor --enroll is given)")
     args = ap.parse_args()
+    if args.mode == "model" and (args.gui or not (args.gestures or args.enroll)):
+        from live_setup import run_setup
+        st = run_setup()
+        if st is None:
+            sys.exit("setup window closed")
+        args.map, args.k, args.n_off = st["map"], st["k"], st["n_off"]
+        args.gestures, args.enroll = (None, st["enroll"]) if st["enroll"] else (",".join(st["gestures"]), None)
+        print(f"settings: {args.map}, K={args.k}, hold {args.n_off} frames"
+              + (f", enrollment {args.enroll}" if args.enroll else ", new enrollment"))
     if args.no_midi:
         args.out = "none"
     mapping = parse_map(args.map)
@@ -150,6 +203,7 @@ def main():
     cap = open_camera(args.camera)
     tracker = HandTracker(num_hands=2 if args.modifier else 1)
     names, hand_fixed, W = ["none"] + [str(i) for i in range(1, 6)], None, 0
+    warnings = []
     if args.mode == "model":
         from gesture.models import load_encoder
         if not os.path.exists(args.ckpt):
@@ -162,7 +216,9 @@ def main():
             gestures = [g.strip() for g in args.gestures.split(",") if g.strip()]
             path, use_all = enroll_live(cap, tracker, gestures, args.k), True
         elif args.enroll:
-            path, use_all = args.enroll, False
+            # a saved live enrollment has exactly K reps per gesture: use them all, as when it was made
+            path = args.enroll
+            use_all = str(np.load(path)["participant"]) == "live"
         else:
             sys.exit("model mode needs --gestures (live enrollment) or --enroll <recording.npz>")
         from gesture.fewshot import default_alpha
@@ -170,6 +226,14 @@ def main():
         clf, rec = fit_from_recording(path, enc, cfg, args.k, alpha, use_all)
         names, hand_fixed = ["none"] + rec["label_names"][2:], rec["hand"]
         print(f"enrolled {len(names) - 1} gestures with K={args.k}: {names[1:]}")
+        # gestures whose acceptance regions (radius ~2 tau around each prototype) overlap
+        for i in range(len(clf.classes)):
+            for j in range(i + 1, len(clf.classes)):
+                gi, gj = clf.classes[i], clf.classes[j]
+                if gi and gj and np.linalg.norm(clf.protos[i] - clf.protos[j]) < 2 * (clf.tau[i] + clf.tau[j]):
+                    warnings.append(f"{names[gi]} / {names[gj]} look alike")
+        for w_ in warnings:
+            print("WARNING:", w_, "- the model may confuse them; re-enroll or pick more different gestures")
         unknown = set(mapping) - set(names[1:])
         if unknown:
             print(f"WARNING: --map names {sorted(unknown)} are not enrolled gestures {names[1:]}")
@@ -249,18 +313,11 @@ def main():
         for p, col in ((kp, (0, 255, 0)), (mod_kp, (255, 160, 0))):
             if p is not None and not np.isnan(p).any():
                 draw_hand(view, np.column_stack([1 - p[:, 0], p[:, 1:]]), col)
-        if active:
-            lab = chord_for(active)[0]
-            if mod_state is not None:
-                lab = f"{midi_to_name(target[0])[:-1]} {VOICINGS[mod_state][0]}"
-            text = f"{names[active]}  ->  {lab}"
-        else:
-            text = "-"
-        cv2.putText(view, text, (20, 50), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (0, 255, 0), 3)
-        cv2.putText(view, f"raw: {names[k] if k < len(names) else k}" +
-                    (f"   modifier: {mod_state if mod_state is not None else 'none'}" if args.modifier else ""),
-                    (20, 90), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (200, 200, 200), 2)
-        cv2.imshow("live", view)
+        rows = [(names[g], chord_for(g)[0]) for g in range(1, len(names))]
+        if active and mod_state is not None:
+            rows[active - 1] = (rows[active - 1][0], f"{midi_to_name(target[0])[:-1]} {VOICINGS[mod_state][0]}")
+        notes = [f"modifier hand: {mod_state if mod_state is not None else 'none'}"] if args.modifier else []
+        cv2.imshow("live", np.hstack([view, side_panel(view.shape[0], rows, active, k, notes + warnings)]))
         if cv2.waitKey(1) & 0xFF == ord("q"):
             break
         if args.seconds and time.perf_counter() - t_start > args.seconds:
