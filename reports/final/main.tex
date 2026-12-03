@@ -300,7 +300,8 @@ the last 8 frames of each window starts chords 121\,ms earlier for every partici
 false triggers from 4.5 to 6.5 per minute. Retraining with $W=8$ (3 seeds) starts chords
 179\,ms earlier (earlier for all 9 participants, $p=0.004$), at the cost of 0.73 instead of
 0.76 macro-F1 at $K=5$ (lower for 9 of 9) and 9.4 instead of 6.4 false triggers per minute
-(more for 7 of 9, $p=0.03$). Shorter windows thus trade silence for speed; a per-frame onset
+(more for 7 of 9, $p=0.03$). Shorter windows thus trade silence for speed, so the instrument lets the player choose
+either encoder in its setup window; a per-frame onset
 detector whose chord the windowed encoder then confirms or cancels may avoid the trade.
 
 \paragraph{Robustness to tremor.} We add a 4--12\,Hz oscillation (rotation about the wrist plus

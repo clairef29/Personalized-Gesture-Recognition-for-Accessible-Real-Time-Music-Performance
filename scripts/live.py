@@ -191,9 +191,11 @@ def main():
         if st is None:
             sys.exit("setup window closed")
         args.map, args.k, args.n_off = st["map"], st["k"], st["n_off"]
+        if "--ckpt" not in sys.argv:
+            args.ckpt = st["ckpt"]
         args.gestures, args.enroll = (None, st["enroll"]) if st["enroll"] else (",".join(st["gestures"]), None)
         print(f"settings: {args.map}, K={args.k}, hold {args.n_off} frames"
-              + (f", enrollment {args.enroll}" if args.enroll else ", new enrollment"))
+              + (f", enrollment {args.enroll}" if args.enroll else ", new enrollment") + f", model {args.ckpt}")
     if args.no_midi:
         args.out = "none"
     mapping = parse_map(args.map)

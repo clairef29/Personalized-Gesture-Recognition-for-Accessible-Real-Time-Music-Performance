@@ -21,7 +21,10 @@ ENHARMONIC = {"Db": "C#", "D#": "Eb", "Gb": "F#", "G#": "Ab", "A#": "Bb"}
 TYPES = {"major": "", "minor": "m", "7": "7", "minor 7": "m7", "major 7": "maj7", "diminished": "dim",
          "augmented": "aug", "sus2": "sus2", "sus4": "sus4", "power chord": "5", "single note": "."}
 SUFFIX_TO_TYPE = {v: k for k, v in TYPES.items()}
+MODELS = {"16 frames (more accurate, fewer stray chords)": "checkpoints/proto_all.pt",
+          "8 frames (reacts ~180 ms faster, more stray chords)": "checkpoints/proto_all_w8.pt"}
 DEFAULT = {"gestures": [["pizza", "C"], ["five", "Am"], ["peace", "G7"]], "k": 3, "hold_s": 0.4,
+           "ckpt": "checkpoints/proto_all.pt",
            "mode": "new", "enroll": ""}
 FPS = 30.0
 
@@ -219,6 +222,11 @@ def run_setup():
     show_hold()
     ttk.Label(hold, text="Longer = smoother transitions, but the last chord rings on after you stop.",
               style="Hint.TLabel").grid(row=2, column=0, columnspan=3, sticky="w", pady=(6, 0))
+    ttk.Label(hold, text="Model window", style="Card.TLabel").grid(row=3, column=0, sticky="w", pady=(10, 0))
+    models = {l: p for l, p in MODELS.items() if os.path.exists(p)}
+    model_var = tk.StringVar(value=next((l for l, p in models.items() if p == cfg["ckpt"]), next(iter(models), "")))
+    ttk.Combobox(hold, textvariable=model_var, values=list(models), width=46, state="readonly").grid(
+        row=3, column=1, columnspan=2, sticky="w", padx=12, pady=(10, 0))
 
     status = ttk.Label(frm, text="", style="Error.TLabel", wraplength=520)
     status.grid(row=4, column=0, sticky="w", pady=(6, 0))
@@ -243,11 +251,12 @@ def run_setup():
             return status.configure(text="Repetitions must be a number from 1 to 10.")
         reuse = mode.get() == "reuse"
         result.update(gestures=names, map=",".join(f"{n}={c}" for n, c in pairs), k=k,
-                      n_off=max(1, round(hold_var.get() * FPS)), enroll=enroll_var.get() if reuse else None)
+                      n_off=max(1, round(hold_var.get() * FPS)), enroll=enroll_var.get() if reuse else None,
+                      ckpt=models.get(model_var.get(), DEFAULT["ckpt"]))
         os.makedirs(os.path.dirname(CONFIG), exist_ok=True)
         with open(CONFIG, "w") as f:
             json.dump({"gestures": [list(p) for p in pairs], "k": k, "hold_s": round(hold_var.get(), 2),
-                       "mode": mode.get(), "enroll": enroll_var.get()}, f, indent=1)
+                       "mode": mode.get(), "enroll": enroll_var.get(), "ckpt": result["ckpt"]}, f, indent=1)
         root.destroy()
 
     btns = ttk.Frame(frm)
