@@ -1,0 +1,108 @@
+{
+ "per_K": {
+  "1": [
+   0.666458653569332,
+   0.10290005401907382
+  ],
+  "3": [
+   0.7193298771498919,
+   0.0882839327419933
+  ],
+  "5": [
+   0.7383345472237293,
+   0.08116085355164086
+  ],
+  "10": [
+   0.7178052625581469,
+   0.08942488035573155
+  ]
+ },
+ "per_participant_k5": {
+  "P01": 0.8479238307819911,
+  "P02": 0.7993716305579049,
+  "P03": 0.6718393262007898,
+  "P04": 0.6201023532407767,
+  "P05": 0.7810916663468749,
+  "P06": 0.622328013556528,
+  "P07": 0.8370476293487406,
+  "P08": 0.7274840796756666,
+  "P09": 0.7378223953042908
+ },
+ "stream": [
+  {
+   "false_triggers_per_min": 0.5969433201564144,
+   "false_triggers": 3,
+   "wrong_gesture_triggers": 0,
+   "rest_minutes": 5.0256027644532875,
+   "rep_hit_rate": 0.9629629629629629,
+   "onset_delay_ms": -100.01199531250325
+  },
+  {
+   "false_triggers_per_min": 7.1922534385127666,
+   "false_triggers": 32,
+   "wrong_gesture_triggers": 0,
+   "rest_minutes": 4.449231422887268,
+   "rep_hit_rate": 0.9295774647887324,
+   "onset_delay_ms": 66.68845500205748
+  },
+  {
+   "false_triggers_per_min": 7.876240168455682,
+   "false_triggers": 35,
+   "wrong_gesture_triggers": 7,
+   "rest_minutes": 4.443744635946335,
+   "rep_hit_rate": 0.8732394366197183,
+   "onset_delay_ms": 83.37231962375864
+  },
+  {
+   "false_triggers_per_min": 26.522092889231295,
+   "false_triggers": 118,
+   "wrong_gesture_triggers": 14,
+   "rest_minutes": 4.449120983506972,
+   "rep_hit_rate": 0.9154929577464789,
+   "onset_delay_ms": 300.1655835949231
+  },
+  {
+   "false_triggers_per_min": 9.88027737536295,
+   "false_triggers": 44,
+   "wrong_gesture_triggers": 1,
+   "rest_minutes": 4.453316271233091,
+   "rep_hit_rate": 0.9295774647887324,
+   "onset_delay_ms": 33.32489102943196
+  },
+  {
+   "false_triggers_per_min": 7.26610557439402,
+   "false_triggers": 32,
+   "wrong_gesture_triggers": 8,
+   "rest_minutes": 4.404009778328708,
+   "rep_hit_rate": 0.8857142857142857,
+   "onset_delay_ms": 441.13620484093906
+  },
+  {
+   "false_triggers_per_min": 1.79671966076561,
+   "false_triggers": 8,
+   "wrong_gesture_triggers": 0,
+   "rest_minutes": 4.452558835244824,
+   "rep_hit_rate": 1.0,
+   "onset_delay_ms": -34.418130651209665
+  },
+  {
+   "false_triggers_per_min": 6.429958267694739,
+   "false_triggers": 18,
+   "wrong_gesture_triggers": 1,
+   "rest_minutes": 2.799396084798127,
+   "rep_hit_rate": 0.8571428571428571,
+   "onset_delay_ms": -51.58592293854042
+  },
+  {
+   "false_triggers_per_min": 9.648578975370308,
+   "false_triggers": 43,
+   "wrong_gesture_triggers": 3,
+   "rest_minutes": 4.456614814447294,
+   "rep_hit_rate": 0.9444444444444444,
+   "onset_delay_ms": -33.40790715477731
+  }
+ ],
+ "false_triggers_per_min": 8.578796629993754,
+ "hit_rate": 0.9220168749120236,
+ "wrong": 3.7777777777777777
+}

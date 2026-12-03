@@ -2,6 +2,13 @@
 __pycache__/
 *.pyc
 checkpoints/
-results/
+results/**
+!results/**/
+# keep the small result files behind every number in the report (not checkpoints or logs)
+!results/seeds.json
+!results/*/results.json
+!results/*/results_normalized.json
+!results/*/errors.json
+!results/*/sweeps.json
 models/*.task
 .DS_Store

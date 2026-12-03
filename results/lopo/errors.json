@@ -1,0 +1,2075 @@
+{
+ "args": {
+  "own": "data/raw",
+  "ckpt_dir": "results/lopo",
+  "k": 5,
+  "episodes": 20,
+  "W": 16,
+  "seed": 0,
+  "out": "results/lopo/errors.json"
+ },
+ "participants": {
+  "P01": {
+   "names": [
+    "fist",
+    "peace",
+    "thumb",
+    "ok",
+    "index",
+    "three_fingers",
+    "full"
+   ],
+   "confusion": [
+    [
+     73406,
+     1558,
+     662,
+     1411,
+     1181,
+     1536,
+     913,
+     1314
+    ],
+    [
+     451,
+     3481,
+     0,
+     0,
+     0,
+     0,
+     0,
+     4
+    ],
+    [
+     170,
+     0,
+     3755,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     476,
+     0,
+     0,
+     3857,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     346,
+     0,
+     0,
+     0,
+     4228,
+     0,
+     0,
+     0
+    ],
+    [
+     426,
+     79,
+     0,
+     0,
+     0,
+     3817,
+     0,
+     0
+    ],
+    [
+     294,
+     0,
+     0,
+     0,
+     0,
+     0,
+     3641,
+     0
+    ],
+    [
+     677,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     3670
+    ]
+   ],
+   "gesture_windows": {
+    "correct": 0.9004834536293068,
+    "other gesture": 0.0028258205093286124,
+    "no gesture": 0.09669072586136457
+   },
+   "no_gesture_windows_as_gesture": 0.10459740671619033,
+   "false_triggers": [
+    {
+     "phase": "rest",
+     "gesture": 1
+    },
+    {
+     "phase": "transition",
+     "gesture": 7
+    },
+    {
+     "phase": "transition",
+     "gesture": 1
+    },
+    {
+     "phase": "free movement",
+     "gesture": 3
+    },
+    {
+     "phase": "free movement",
+     "gesture": 5
+    },
+    {
+     "phase": "free movement",
+     "gesture": 7
+    },
+    {
+     "phase": "free movement",
+     "gesture": 3
+    },
+    {
+     "phase": "free movement",
+     "gesture": 3
+    },
+    {
+     "phase": "free movement",
+     "gesture": 7
+    },
+    {
+     "phase": "free movement",
+     "gesture": 3
+    },
+    {
+     "phase": "free movement",
+     "gesture": 7
+    }
+   ],
+   "minutes": {
+    "rest": 2.062469592222289,
+    "transition": 1.996350550876801,
+    "free movement": 1.0040093084982964
+   },
+   "rest_distance": [
+    2.3283276557922363,
+    2.8212263584136963,
+    2.4930849075317383,
+    2.411649703979492,
+    2.7550084590911865,
+    2.5666630268096924,
+    2.5587544441223145
+   ]
+  },
+  "P02": {
+   "names": [
+    "four",
+    "rock",
+    "thumb",
+    "spider",
+    "fuck",
+    "two"
+   ],
+   "confusion": [
+    [
+     65382,
+     491,
+     2202,
+     3775,
+     370,
+     936,
+     734
+    ],
+    [
+     725,
+     3961,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     372,
+     0,
+     3261,
+     0,
+     35,
+     0,
+     0
+    ],
+    [
+     421,
+     0,
+     0,
+     3583,
+     0,
+     0,
+     0
+    ],
+    [
+     316,
+     0,
+     10,
+     0,
+     3944,
+     0,
+     0
+    ],
+    [
+     526,
+     0,
+     0,
+     0,
+     0,
+     4142,
+     0
+    ],
+    [
+     526,
+     0,
+     0,
+     0,
+     0,
+     0,
+     4232
+    ]
+   ],
+   "gesture_windows": {
+    "correct": 0.8875028786366777,
+    "other gesture": 0.0017271820066016735,
+    "no gesture": 0.11076993935672065
+   },
+   "no_gesture_windows_as_gesture": 0.11514413317092977,
+   "false_triggers": [
+    {
+     "phase": "transition",
+     "gesture": 5
+    },
+    {
+     "phase": "rest",
+     "gesture": 5
+    },
+    {
+     "phase": "transition",
+     "gesture": 5
+    },
+    {
+     "phase": "transition",
+     "gesture": 5
+    },
+    {
+     "phase": "transition",
+     "gesture": 2
+    },
+    {
+     "phase": "transition",
+     "gesture": 5
+    },
+    {
+     "phase": "transition",
+     "gesture": 5
+    },
+    {
+     "phase": "transition",
+     "gesture": 5
+    },
+    {
+     "phase": "transition",
+     "gesture": 5
+    },
+    {
+     "phase": "transition",
+     "gesture": 5
+    },
+    {
+     "phase": "transition",
+     "gesture": 5
+    },
+    {
+     "phase": "transition",
+     "gesture": 3
+    },
+    {
+     "phase": "transition",
+     "gesture": 3
+    },
+    {
+     "phase": "free movement",
+     "gesture": 5
+    },
+    {
+     "phase": "free movement",
+     "gesture": 3
+    }
+   ],
+   "minutes": {
+    "rest": 1.7794702743049002,
+    "transition": 1.7088916594277228,
+    "free movement": 0.9686498089048848
+   },
+   "rest_distance": [
+    2.7453505992889404,
+    1.8075023889541626,
+    1.3383115530014038,
+    2.3301687240600586,
+    2.4305832386016846,
+    2.9482131004333496
+   ]
+  },
+  "P03": {
+   "names": [
+    "o",
+    "victory",
+    "jul",
+    "bad",
+    "good",
+    "toz"
+   ],
+   "confusion": [
+    [
+     53963,
+     2946,
+     1572,
+     6088,
+     1907,
+     4209,
+     2080
+    ],
+    [
+     459,
+     4219,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     308,
+     0,
+     3277,
+     11,
+     0,
+     0,
+     0
+    ],
+    [
+     529,
+     0,
+     0,
+     3440,
+     0,
+     29,
+     0
+    ],
+    [
+     297,
+     0,
+     0,
+     12,
+     4048,
+     8,
+     0
+    ],
+    [
+     432,
+     121,
+     0,
+     0,
+     0,
+     4212,
+     0
+    ],
+    [
+     278,
+     0,
+     0,
+     0,
+     0,
+     0,
+     4485
+    ]
+   ],
+   "gesture_windows": {
+    "correct": 0.9050640168163577,
+    "other gesture": 0.006917638066118861,
+    "no gesture": 0.0880183451175234
+   },
+   "no_gesture_windows_as_gesture": 0.2583934583934584,
+   "false_triggers": [
+    {
+     "phase": "transition",
+     "gesture": 6
+    },
+    {
+     "phase": "transition",
+     "gesture": 6
+    },
+    {
+     "phase": "transition",
+     "gesture": 3
+    },
+    {
+     "phase": "rest",
+     "gesture": 6
+    },
+    {
+     "phase": "rest",
+     "gesture": 5
+    },
+    {
+     "phase": "transition",
+     "gesture": 5
+    },
+    {
+     "phase": "transition",
+     "gesture": 5
+    },
+    {
+     "phase": "transition",
+     "gesture": 5
+    },
+    {
+     "phase": "transition",
+     "gesture": 3
+    },
+    {
+     "phase": "transition",
+     "gesture": 3
+    },
+    {
+     "phase": "rest",
+     "gesture": 3
+    },
+    {
+     "phase": "transition",
+     "gesture": 3
+    },
+    {
+     "phase": "rest",
+     "gesture": 1
+    },
+    {
+     "phase": "transition",
+     "gesture": 4
+    },
+    {
+     "phase": "free movement",
+     "gesture": 3
+    },
+    {
+     "phase": "free movement",
+     "gesture": 3
+    },
+    {
+     "phase": "free movement",
+     "gesture": 3
+    },
+    {
+     "phase": "free movement",
+     "gesture": 3
+    },
+    {
+     "phase": "free movement",
+     "gesture": 3
+    },
+    {
+     "phase": "free movement",
+     "gesture": 1
+    },
+    {
+     "phase": "free movement",
+     "gesture": 3
+    },
+    {
+     "phase": "free movement",
+     "gesture": 4
+    },
+    {
+     "phase": "free movement",
+     "gesture": 3
+    },
+    {
+     "phase": "free movement",
+     "gesture": 3
+    },
+    {
+     "phase": "free movement",
+     "gesture": 3
+    },
+    {
+     "phase": "free movement",
+     "gesture": 3
+    },
+    {
+     "phase": "free movement",
+     "gesture": 5
+    },
+    {
+     "phase": "free movement",
+     "gesture": 3
+    },
+    {
+     "phase": "free movement",
+     "gesture": 3
+    },
+    {
+     "phase": "free movement",
+     "gesture": 3
+    },
+    {
+     "phase": "free movement",
+     "gesture": 1
+    },
+    {
+     "phase": "free movement",
+     "gesture": 3
+    },
+    {
+     "phase": "free movement",
+     "gesture": 1
+    },
+    {
+     "phase": "free movement",
+     "gesture": 1
+    },
+    {
+     "phase": "free movement",
+     "gesture": 3
+    },
+    {
+     "phase": "free movement",
+     "gesture": 6
+    },
+    {
+     "phase": "free movement",
+     "gesture": 3
+    }
+   ],
+   "minutes": {
+    "rest": 1.7724955152011088,
+    "transition": 1.7124674450720028,
+    "free movement": 0.9693421694922338
+   },
+   "rest_distance": [
+    2.4330899715423584,
+    2.745537042617798,
+    1.6873670816421509,
+    1.939124345779419,
+    1.9208205938339233,
+    2.0763988494873047
+   ]
+  },
+  "P04": {
+   "names": [
+    "o",
+    "v",
+    "e",
+    "a",
+    "boxe",
+    "good"
+   ],
+   "confusion": [
+    [
+     40898,
+     3641,
+     3387,
+     3185,
+     12613,
+     4422,
+     5643
+    ],
+    [
+     157,
+     4465,
+     0,
+     0,
+     35,
+     0,
+     0
+    ],
+    [
+     465,
+     0,
+     3146,
+     0,
+     2,
+     0,
+     0
+    ],
+    [
+     228,
+     0,
+     0,
+     3671,
+     0,
+     0,
+     0
+    ],
+    [
+     360,
+     0,
+     0,
+     0,
+     3943,
+     2,
+     0
+    ],
+    [
+     304,
+     0,
+     0,
+     0,
+     72,
+     4293,
+     0
+    ],
+    [
+     254,
+     0,
+     0,
+     0,
+     22,
+     0,
+     4391
+    ]
+   ],
+   "gesture_windows": {
+    "correct": 0.9263463773731112,
+    "other gesture": 0.00515304145679969,
+    "no gesture": 0.06850058117008911
+   },
+   "no_gesture_windows_as_gesture": 0.4457439455745436,
+   "false_triggers": [
+    {
+     "phase": "rest",
+     "gesture": 5
+    },
+    {
+     "phase": "transition",
+     "gesture": 4
+    },
+    {
+     "phase": "transition",
+     "gesture": 5
+    },
+    {
+     "phase": "rest",
+     "gesture": 4
+    },
+    {
+     "phase": "free movement",
+     "gesture": 6
+    },
+    {
+     "phase": "free movement",
+     "gesture": 6
+    }
+   ],
+   "minutes": {
+    "rest": 1.800437639377696,
+    "transition": 1.686485890049994,
+    "free movement": 0.9694236625732331
+   },
+   "rest_distance": [
+    2.7984864711761475,
+    2.6403086185455322,
+    2.1618001461029053,
+    1.055511713027954,
+    1.5213537216186523,
+    2.6307005882263184
+   ]
+  },
+  "P05": {
+   "names": [
+    "left",
+    "up",
+    "two",
+    "point",
+    "fist",
+    "o"
+   ],
+   "confusion": [
+    [
+     62276,
+     5089,
+     1421,
+     616,
+     1092,
+     960,
+     2678
+    ],
+    [
+     358,
+     4304,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     306,
+     0,
+     3369,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     453,
+     0,
+     0,
+     3506,
+     0,
+     0,
+     0
+    ],
+    [
+     330,
+     0,
+     0,
+     0,
+     4045,
+     0,
+     0
+    ],
+    [
+     340,
+     0,
+     0,
+     0,
+     0,
+     4429,
+     0
+    ],
+    [
+     300,
+     0,
+     0,
+     0,
+     0,
+     0,
+     4365
+    ]
+   ],
+   "gesture_windows": {
+    "correct": 0.9200536295728787,
+    "other gesture": 0.0,
+    "no gesture": 0.07994637042712124
+   },
+   "no_gesture_windows_as_gesture": 0.15993093400960448,
+   "false_triggers": [
+    {
+     "phase": "rest",
+     "gesture": 6
+    },
+    {
+     "phase": "transition",
+     "gesture": 6
+    },
+    {
+     "phase": "rest",
+     "gesture": 6
+    },
+    {
+     "phase": "transition",
+     "gesture": 1
+    },
+    {
+     "phase": "transition",
+     "gesture": 1
+    },
+    {
+     "phase": "transition",
+     "gesture": 6
+    },
+    {
+     "phase": "transition",
+     "gesture": 2
+    },
+    {
+     "phase": "rest",
+     "gesture": 4
+    },
+    {
+     "phase": "free movement",
+     "gesture": 6
+    }
+   ],
+   "minutes": {
+    "rest": 1.8039874343932503,
+    "transition": 1.6951261236971058,
+    "free movement": 0.9647555953020553
+   },
+   "rest_distance": [
+    1.2867757081985474,
+    2.151343822479248,
+    2.732687473297119,
+    1.8989099264144897,
+    2.070730209350586,
+    1.9584074020385742
+   ]
+  },
+  "P06": {
+   "names": [
+    "o",
+    "hello",
+    "thumbup",
+    "thumbdown",
+    "v",
+    "E"
+   ],
+   "confusion": [
+    [
+     41507,
+     4710,
+     6319,
+     2828,
+     2559,
+     2878,
+     4006
+    ],
+    [
+     539,
+     3451,
+     464,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     491,
+     10,
+     2274,
+     0,
+     0,
+     216,
+     452
+    ],
+    [
+     121,
+     0,
+     0,
+     3092,
+     0,
+     0,
+     294
+    ],
+    [
+     279,
+     3,
+     30,
+     0,
+     3437,
+     0,
+     0
+    ],
+    [
+     426,
+     0,
+     25,
+     0,
+     9,
+     3804,
+     85
+    ],
+    [
+     558,
+     14,
+     12,
+     187,
+     0,
+     0,
+     3151
+    ]
+   ],
+   "gesture_windows": {
+    "correct": 0.8200563524590164,
+    "other gesture": 0.07688695355191257,
+    "no gesture": 0.10305669398907104
+   },
+   "no_gesture_windows_as_gesture": 0.3595290632184795,
+   "false_triggers": [
+    {
+     "phase": "transition",
+     "gesture": 2
+    },
+    {
+     "phase": "transition",
+     "gesture": 2
+    },
+    {
+     "phase": "transition",
+     "gesture": 3
+    },
+    {
+     "phase": "rest",
+     "gesture": 2
+    },
+    {
+     "phase": "rest",
+     "gesture": 1
+    },
+    {
+     "phase": "transition",
+     "gesture": 6
+    },
+    {
+     "phase": "transition",
+     "gesture": 6
+    },
+    {
+     "phase": "transition",
+     "gesture": 3
+    },
+    {
+     "phase": "rest",
+     "gesture": 6
+    },
+    {
+     "phase": "transition",
+     "gesture": 2
+    },
+    {
+     "phase": "rest",
+     "gesture": 1
+    },
+    {
+     "phase": "transition",
+     "gesture": 6
+    },
+    {
+     "phase": "transition",
+     "gesture": 1
+    },
+    {
+     "phase": "rest",
+     "gesture": 6
+    },
+    {
+     "phase": "rest",
+     "gesture": 5
+    },
+    {
+     "phase": "rest",
+     "gesture": 6
+    },
+    {
+     "phase": "rest",
+     "gesture": 6
+    },
+    {
+     "phase": "rest",
+     "gesture": 6
+    },
+    {
+     "phase": "rest",
+     "gesture": 6
+    },
+    {
+     "phase": "transition",
+     "gesture": 5
+    },
+    {
+     "phase": "transition",
+     "gesture": 6
+    },
+    {
+     "phase": "free movement",
+     "gesture": 6
+    },
+    {
+     "phase": "free movement",
+     "gesture": 6
+    },
+    {
+     "phase": "free movement",
+     "gesture": 2
+    },
+    {
+     "phase": "free movement",
+     "gesture": 2
+    },
+    {
+     "phase": "free movement",
+     "gesture": 2
+    },
+    {
+     "phase": "free movement",
+     "gesture": 2
+    },
+    {
+     "phase": "free movement",
+     "gesture": 6
+    },
+    {
+     "phase": "free movement",
+     "gesture": 6
+    },
+    {
+     "phase": "free movement",
+     "gesture": 6
+    },
+    {
+     "phase": "free movement",
+     "gesture": 6
+    },
+    {
+     "phase": "free movement",
+     "gesture": 6
+    },
+    {
+     "phase": "free movement",
+     "gesture": 6
+    },
+    {
+     "phase": "free movement",
+     "gesture": 1
+    },
+    {
+     "phase": "free movement",
+     "gesture": 1
+    },
+    {
+     "phase": "free movement",
+     "gesture": 2
+    },
+    {
+     "phase": "free movement",
+     "gesture": 1
+    },
+    {
+     "phase": "free movement",
+     "gesture": 2
+    }
+   ],
+   "minutes": {
+    "rest": 1.8736034922272107,
+    "transition": 1.7431006982950994,
+    "free movement": 0.8197781139960784
+   },
+   "rest_distance": [
+    1.588193655014038,
+    1.6071186065673828,
+    2.031407117843628,
+    2.159287929534912,
+    2.1164472103118896,
+    1.905597448348999
+   ]
+  },
+  "P07": {
+   "names": [
+    "pizza",
+    "five",
+    "four",
+    "three",
+    "two",
+    "one"
+   ],
+   "confusion": [
+    [
+     63297,
+     1182,
+     1438,
+     954,
+     1023,
+     1282,
+     1447
+    ],
+    [
+     398,
+     4282,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     281,
+     0,
+     3287,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     288,
+     17,
+     0,
+     3591,
+     0,
+     0,
+     0
+    ],
+    [
+     352,
+     0,
+     3,
+     0,
+     3370,
+     0,
+     0
+    ],
+    [
+     454,
+     0,
+     0,
+     11,
+     0,
+     3836,
+     0
+    ],
+    [
+     301,
+     0,
+     0,
+     0,
+     0,
+     0,
+     4330
+    ]
+   ],
+   "gesture_windows": {
+    "correct": 0.9151243901455587,
+    "other gesture": 0.0012499495988064998,
+    "no gesture": 0.08362566025563485
+   },
+   "no_gesture_windows_as_gesture": 0.10373391104880846,
+   "false_triggers": [
+    {
+     "phase": "transition",
+     "gesture": 1
+    },
+    {
+     "phase": "transition",
+     "gesture": 5
+    },
+    {
+     "phase": "transition",
+     "gesture": 5
+    },
+    {
+     "phase": "free movement",
+     "gesture": 2
+    },
+    {
+     "phase": "free movement",
+     "gesture": 2
+    },
+    {
+     "phase": "free movement",
+     "gesture": 2
+    }
+   ],
+   "minutes": {
+    "rest": 1.8161300273621634,
+    "transition": 1.6296984863347777,
+    "free movement": 0.9906685272439849
+   },
+   "rest_distance": [
+    2.4799060821533203,
+    2.248800754547119,
+    2.6049485206604004,
+    2.9361660480499268,
+    2.5774645805358887,
+    2.8517041206359863
+   ]
+  },
+  "P08": {
+   "names": [
+    "ok",
+    "first",
+    "victoire"
+   ],
+   "confusion": [
+    [
+     31493,
+     2456,
+     3691,
+     2669
+    ],
+    [
+     522,
+     3855,
+     0,
+     0
+    ],
+    [
+     287,
+     146,
+     4526,
+     0
+    ],
+    [
+     324,
+     3,
+     0,
+     4322
+    ]
+   ],
+   "gesture_windows": {
+    "correct": 0.9083303539506614,
+    "other gesture": 0.010654272434751519,
+    "no gesture": 0.08101537361458706
+   },
+   "no_gesture_windows_as_gesture": 0.218710461683495,
+   "false_triggers": [
+    {
+     "phase": "rest",
+     "gesture": 2
+    },
+    {
+     "phase": "transition",
+     "gesture": 1
+    },
+    {
+     "phase": "transition",
+     "gesture": 3
+    },
+    {
+     "phase": "free movement",
+     "gesture": 3
+    }
+   ],
+   "minutes": {
+    "rest": 0.9428760359322111,
+    "transition": 0.9061927129536934,
+    "free movement": 0.9612176974214699
+   },
+   "rest_distance": [
+    2.1875970363616943,
+    1.7893232107162476,
+    2.087311267852783
+   ]
+  },
+  "P09": {
+   "names": [
+    "fist",
+    "one",
+    "palm",
+    "reverse",
+    "peace",
+    "three"
+   ],
+   "confusion": [
+    [
+     59448,
+     1812,
+     1137,
+     632,
+     7592,
+     1136,
+     949
+    ],
+    [
+     552,
+     4059,
+     0,
+     0,
+     97,
+     0,
+     0
+    ],
+    [
+     82,
+     0,
+     3437,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     191,
+     0,
+     0,
+     3705,
+     38,
+     0,
+     0
+    ],
+    [
+     361,
+     0,
+     0,
+     0,
+     3895,
+     0,
+     0
+    ],
+    [
+     415,
+     0,
+     0,
+     0,
+     0,
+     4156,
+     64
+    ],
+    [
+     436,
+     0,
+     0,
+     0,
+     3,
+     34,
+     4199
+    ]
+   ],
+   "gesture_windows": {
+    "correct": 0.9116389364018037,
+    "other gesture": 0.009174311926605505,
+    "no gesture": 0.07918675167159073
+   },
+   "no_gesture_windows_as_gesture": 0.18235083762000384,
+   "false_triggers": [
+    {
+     "phase": "transition",
+     "gesture": 2
+    },
+    {
+     "phase": "transition",
+     "gesture": 5
+    },
+    {
+     "phase": "transition",
+     "gesture": 4
+    },
+    {
+     "phase": "transition",
+     "gesture": 4
+    },
+    {
+     "phase": "transition",
+     "gesture": 4
+    },
+    {
+     "phase": "transition",
+     "gesture": 1
+    },
+    {
+     "phase": "transition",
+     "gesture": 4
+    },
+    {
+     "phase": "transition",
+     "gesture": 4
+    },
+    {
+     "phase": "transition",
+     "gesture": 4
+    },
+    {
+     "phase": "transition",
+     "gesture": 4
+    },
+    {
+     "phase": "transition",
+     "gesture": 4
+    },
+    {
+     "phase": "transition",
+     "gesture": 4
+    },
+    {
+     "phase": "rest",
+     "gesture": 1
+    },
+    {
+     "phase": "rest",
+     "gesture": 4
+    },
+    {
+     "phase": "rest",
+     "gesture": 4
+    },
+    {
+     "phase": "rest",
+     "gesture": 4
+    },
+    {
+     "phase": "transition",
+     "gesture": 4
+    },
+    {
+     "phase": "rest",
+     "gesture": 4
+    },
+    {
+     "phase": "rest",
+     "gesture": 4
+    },
+    {
+     "phase": "rest",
+     "gesture": 4
+    },
+    {
+     "phase": "transition",
+     "gesture": 4
+    },
+    {
+     "phase": "transition",
+     "gesture": 4
+    },
+    {
+     "phase": "rest",
+     "gesture": 4
+    },
+    {
+     "phase": "transition",
+     "gesture": 4
+    },
+    {
+     "phase": "transition",
+     "gesture": 4
+    },
+    {
+     "phase": "transition",
+     "gesture": 4
+    },
+    {
+     "phase": "rest",
+     "gesture": 4
+    },
+    {
+     "phase": "transition",
+     "gesture": 4
+    },
+    {
+     "phase": "free movement",
+     "gesture": 4
+    },
+    {
+     "phase": "free movement",
+     "gesture": 4
+    },
+    {
+     "phase": "free movement",
+     "gesture": 4
+    },
+    {
+     "phase": "free movement",
+     "gesture": 4
+    },
+    {
+     "phase": "free movement",
+     "gesture": 4
+    },
+    {
+     "phase": "free movement",
+     "gesture": 4
+    },
+    {
+     "phase": "free movement",
+     "gesture": 4
+    },
+    {
+     "phase": "free movement",
+     "gesture": 4
+    },
+    {
+     "phase": "free movement",
+     "gesture": 4
+    },
+    {
+     "phase": "free movement",
+     "gesture": 4
+    },
+    {
+     "phase": "free movement",
+     "gesture": 4
+    },
+    {
+     "phase": "free movement",
+     "gesture": 4
+    },
+    {
+     "phase": "free movement",
+     "gesture": 4
+    },
+    {
+     "phase": "free movement",
+     "gesture": 4
+    },
+    {
+     "phase": "free movement",
+     "gesture": 4
+    },
+    {
+     "phase": "free movement",
+     "gesture": 4
+    },
+    {
+     "phase": "free movement",
+     "gesture": 4
+    },
+    {
+     "phase": "free movement",
+     "gesture": 4
+    },
+    {
+     "phase": "free movement",
+     "gesture": 4
+    },
+    {
+     "phase": "free movement",
+     "gesture": 4
+    },
+    {
+     "phase": "free movement",
+     "gesture": 4
+    },
+    {
+     "phase": "free movement",
+     "gesture": 1
+    },
+    {
+     "phase": "free movement",
+     "gesture": 4
+    },
+    {
+     "phase": "free movement",
+     "gesture": 1
+    }
+   ],
+   "minutes": {
+    "rest": 1.8185037461250453,
+    "transition": 1.6837585206007766,
+    "free movement": 0.9738404935617587
+   },
+   "rest_distance": [
+    1.9175350666046143,
+    2.587981700897217,
+    2.1696722507476807,
+    1.0652889013290405,
+    2.263698101043701,
+    2.404356002807617
+   ]
+  }
+ },
+ "per_gesture": [
+  {
+   "participant": "P01",
+   "gesture": "fist",
+   "rest_distance": 2.3283276557922363,
+   "miss_as_rest": 0.11458333333333333,
+   "confused_other": 0.0010162601626016261,
+   "false_alarm": 0.01900440345933814,
+   "false_triggers": 2
+  },
+  {
+   "participant": "P01",
+   "gesture": "peace",
+   "rest_distance": 2.8212263584136963,
+   "miss_as_rest": 0.04331210191082802,
+   "confused_other": 0.0,
+   "false_alarm": 0.008075041777972945,
+   "false_triggers": 0
+  },
+  {
+   "participant": "P01",
+   "gesture": "thumb",
+   "rest_distance": 2.4930849075317383,
+   "miss_as_rest": 0.1098546042003231,
+   "confused_other": 0.0,
+   "false_alarm": 0.01721130505848916,
+   "false_triggers": 4
+  },
+  {
+   "participant": "P01",
+   "gesture": "ok",
+   "rest_distance": 2.411649703979492,
+   "miss_as_rest": 0.07564494971578486,
+   "confused_other": 0.0,
+   "false_alarm": 0.014405776948317293,
+   "false_triggers": 0
+  },
+  {
+   "participant": "P01",
+   "gesture": "index",
+   "rest_distance": 2.7550084590911865,
+   "miss_as_rest": 0.09856547894493291,
+   "confused_other": 0.018278574733919483,
+   "false_alarm": 0.01873604859662605,
+   "false_triggers": 1
+  },
+  {
+   "participant": "P01",
+   "gesture": "three_fingers",
+   "rest_distance": 2.5666630268096924,
+   "miss_as_rest": 0.0747141041931385,
+   "confused_other": 0.0,
+   "false_alarm": 0.011136726802551811,
+   "false_triggers": 0
+  },
+  {
+   "participant": "P01",
+   "gesture": "full",
+   "rest_distance": 2.5587544441223145,
+   "miss_as_rest": 0.1557395905221992,
+   "confused_other": 0.0,
+   "false_alarm": 0.016028104072894938,
+   "false_triggers": 4
+  },
+  {
+   "participant": "P02",
+   "gesture": "four",
+   "rest_distance": 2.7453505992889404,
+   "miss_as_rest": 0.1547161758429364,
+   "confused_other": 0.0,
+   "false_alarm": 0.00664501285694952,
+   "false_triggers": 0
+  },
+  {
+   "participant": "P02",
+   "gesture": "rock",
+   "rest_distance": 1.8075023889541626,
+   "miss_as_rest": 0.10141766630316248,
+   "confused_other": 0.009541984732824428,
+   "false_alarm": 0.029801055623223712,
+   "false_triggers": 1
+  },
+  {
+   "participant": "P02",
+   "gesture": "thumb",
+   "rest_distance": 1.3383115530014038,
+   "miss_as_rest": 0.10514485514485515,
+   "confused_other": 0.0,
+   "false_alarm": 0.05108945730139396,
+   "false_triggers": 3
+  },
+  {
+   "participant": "P02",
+   "gesture": "spider",
+   "rest_distance": 2.3301687240600586,
+   "miss_as_rest": 0.07400468384074942,
+   "confused_other": 0.00234192037470726,
+   "false_alarm": 0.005007443497090269,
+   "false_triggers": 0
+  },
+  {
+   "participant": "P02",
+   "gesture": "fuck",
+   "rest_distance": 2.4305832386016846,
+   "miss_as_rest": 0.11268209083119109,
+   "confused_other": 0.0,
+   "false_alarm": 0.01266747868453106,
+   "false_triggers": 11
+  },
+  {
+   "participant": "P02",
+   "gesture": "two",
+   "rest_distance": 2.9482131004333496,
+   "miss_as_rest": 0.1105506515342581,
+   "confused_other": 0.0,
+   "false_alarm": 0.009933685207741237,
+   "false_triggers": 0
+  },
+  {
+   "participant": "P03",
+   "gesture": "o",
+   "rest_distance": 2.4330899715423584,
+   "miss_as_rest": 0.09811885421120137,
+   "confused_other": 0.0,
+   "false_alarm": 0.04048649762935477,
+   "false_triggers": 5
+  },
+  {
+   "participant": "P03",
+   "gesture": "victory",
+   "rest_distance": 2.745537042617798,
+   "miss_as_rest": 0.08565072302558398,
+   "confused_other": 0.0030589543937708566,
+   "false_alarm": 0.02160379303236446,
+   "false_triggers": 0
+  },
+  {
+   "participant": "P03",
+   "gesture": "jul",
+   "rest_distance": 1.6873670816421509,
+   "miss_as_rest": 0.13231615807903951,
+   "confused_other": 0.007253626813406703,
+   "false_alarm": 0.08366659795231224,
+   "false_triggers": 21
+  },
+  {
+   "participant": "P03",
+   "gesture": "bad",
+   "rest_distance": 1.939124345779419,
+   "miss_as_rest": 0.06804123711340206,
+   "confused_other": 0.004581901489117984,
+   "false_alarm": 0.02620765477908335,
+   "false_triggers": 2
+  },
+  {
+   "participant": "P03",
+   "gesture": "good",
+   "rest_distance": 1.9208205938339233,
+   "miss_as_rest": 0.0906610703043022,
+   "confused_other": 0.025393494228751312,
+   "false_alarm": 0.05784374355802927,
+   "false_triggers": 5
+  },
+  {
+   "participant": "P03",
+   "gesture": "toz",
+   "rest_distance": 2.0763988494873047,
+   "miss_as_rest": 0.058366575687591855,
+   "confused_other": 0.0,
+   "false_alarm": 0.0285851714423143,
+   "false_triggers": 4
+  },
+  {
+   "participant": "P04",
+   "gesture": "o",
+   "rest_distance": 2.7984864711761475,
+   "miss_as_rest": 0.03371269057333047,
+   "confused_other": 0.00751556796220743,
+   "false_alarm": 0.04934339806746263,
+   "false_triggers": 0
+  },
+  {
+   "participant": "P04",
+   "gesture": "v",
+   "rest_distance": 2.6403086185455322,
+   "miss_as_rest": 0.12870190977027401,
+   "confused_other": 0.0005535566011624688,
+   "false_alarm": 0.04590115057799943,
+   "false_triggers": 0
+  },
+  {
+   "participant": "P04",
+   "gesture": "e",
+   "rest_distance": 2.1618001461029053,
+   "miss_as_rest": 0.05847653244421647,
+   "confused_other": 0.0,
+   "false_alarm": 0.04316361517299327,
+   "false_triggers": 0
+  },
+  {
+   "participant": "P04",
+   "gesture": "a",
+   "rest_distance": 1.055511713027954,
+   "miss_as_rest": 0.08362369337979095,
+   "confused_other": 0.0004645760743321719,
+   "false_alarm": 0.17093333694724147,
+   "false_triggers": 2
+  },
+  {
+   "participant": "P04",
+   "gesture": "boxe",
+   "rest_distance": 1.5213537216186523,
+   "miss_as_rest": 0.06511030199186121,
+   "confused_other": 0.015420860998072392,
+   "false_alarm": 0.05992763148978845,
+   "false_triggers": 2
+  },
+  {
+   "participant": "P04",
+   "gesture": "good",
+   "rest_distance": 2.6307005882263184,
+   "miss_as_rest": 0.054424683951146344,
+   "confused_other": 0.004713949003642597,
+   "false_alarm": 0.0764748133190584,
+   "false_triggers": 2
+  },
+  {
+   "participant": "P05",
+   "gesture": "left",
+   "rest_distance": 1.2867757081985474,
+   "miss_as_rest": 0.07679107679107679,
+   "confused_other": 0.0,
+   "false_alarm": 0.0686478174067879,
+   "false_triggers": 2
+  },
+  {
+   "participant": "P05",
+   "gesture": "up",
+   "rest_distance": 2.151343822479248,
+   "miss_as_rest": 0.08326530612244898,
+   "confused_other": 0.0,
+   "false_alarm": 0.019168510225004046,
+   "false_triggers": 1
+  },
+  {
+   "participant": "P05",
+   "gesture": "two",
+   "rest_distance": 2.732687473297119,
+   "miss_as_rest": 0.11442283404900228,
+   "confused_other": 0.0,
+   "false_alarm": 0.008309501969459883,
+   "false_triggers": 0
+  },
+  {
+   "participant": "P05",
+   "gesture": "point",
+   "rest_distance": 1.8989099264144897,
+   "miss_as_rest": 0.07542857142857143,
+   "confused_other": 0.0,
+   "false_alarm": 0.01473048076404252,
+   "false_triggers": 1
+  },
+  {
+   "participant": "P05",
+   "gesture": "fist",
+   "rest_distance": 2.070730209350586,
+   "miss_as_rest": 0.07129377227930384,
+   "confused_other": 0.0,
+   "false_alarm": 0.012949873199158258,
+   "false_triggers": 0
+  },
+  {
+   "participant": "P05",
+   "gesture": "o",
+   "rest_distance": 1.9584074020385742,
+   "miss_as_rest": 0.06430868167202572,
+   "confused_other": 0.0,
+   "false_alarm": 0.03612475044515189,
+   "false_triggers": 5
+  },
+  {
+   "participant": "P06",
+   "gesture": "o",
+   "rest_distance": 1.588193655014038,
+   "miss_as_rest": 0.12101481814099686,
+   "confused_other": 0.10417602155365963,
+   "false_alarm": 0.07267733423858534,
+   "false_triggers": 6
+  },
+  {
+   "participant": "P06",
+   "gesture": "hello",
+   "rest_distance": 1.6071186065673828,
+   "miss_as_rest": 0.14260819053151322,
+   "confused_other": 0.19692128957304675,
+   "false_alarm": 0.09750489916212755,
+   "false_triggers": 10
+  },
+  {
+   "participant": "P06",
+   "gesture": "thumbup",
+   "rest_distance": 2.031407117843628,
+   "miss_as_rest": 0.03450242372398061,
+   "confused_other": 0.08383233532934131,
+   "false_alarm": 0.04363726140694678,
+   "false_triggers": 2
+  },
+  {
+   "participant": "P06",
+   "gesture": "thumbdown",
+   "rest_distance": 2.159287929534912,
+   "miss_as_rest": 0.07441984529207789,
+   "confused_other": 0.008802347292611363,
+   "false_alarm": 0.03948647522644159,
+   "false_triggers": 0
+  },
+  {
+   "participant": "P06",
+   "gesture": "v",
+   "rest_distance": 2.1164472103118896,
+   "miss_as_rest": 0.09795355254081398,
+   "confused_other": 0.027362612094734423,
+   "false_alarm": 0.04440878300183622,
+   "false_triggers": 2
+  },
+  {
+   "participant": "P06",
+   "gesture": "E",
+   "rest_distance": 1.905597448348999,
+   "miss_as_rest": 0.14227434982151962,
+   "confused_other": 0.054309026007139216,
+   "false_alarm": 0.06181431018254201,
+   "false_triggers": 18
+  },
+  {
+   "participant": "P07",
+   "gesture": "pizza",
+   "rest_distance": 2.4799060821533203,
+   "miss_as_rest": 0.08504273504273505,
+   "confused_other": 0.0,
+   "false_alarm": 0.016736757147105052,
+   "false_triggers": 1
+  },
+  {
+   "participant": "P07",
+   "gesture": "five",
+   "rest_distance": 2.248800754547119,
+   "miss_as_rest": 0.07875560538116592,
+   "confused_other": 0.0,
+   "false_alarm": 0.020361638559676026,
+   "false_triggers": 3
+  },
+  {
+   "participant": "P07",
+   "gesture": "four",
+   "rest_distance": 2.6049485206604004,
+   "miss_as_rest": 0.07392197125256673,
+   "confused_other": 0.004363449691991786,
+   "false_alarm": 0.013508347139034026,
+   "false_triggers": 0
+  },
+  {
+   "participant": "P07",
+   "gesture": "three",
+   "rest_distance": 2.9361660480499268,
+   "miss_as_rest": 0.09449664429530201,
+   "confused_other": 0.0008053691275167785,
+   "false_alarm": 0.014485365957266046,
+   "false_triggers": 0
+  },
+  {
+   "participant": "P07",
+   "gesture": "two",
+   "rest_distance": 2.5774645805358887,
+   "miss_as_rest": 0.10555684724482678,
+   "confused_other": 0.0025575447570332483,
+   "false_alarm": 0.01815272644889059,
+   "false_triggers": 2
+  },
+  {
+   "participant": "P07",
+   "gesture": "one",
+   "rest_distance": 2.8517041206359863,
+   "miss_as_rest": 0.06499676095875621,
+   "confused_other": 0.0,
+   "false_alarm": 0.020489075796836724,
+   "false_triggers": 0
+  },
+  {
+   "participant": "P08",
+   "gesture": "ok",
+   "rest_distance": 2.1875970363616943,
+   "miss_as_rest": 0.11925976696367376,
+   "confused_other": 0.0,
+   "false_alarm": 0.06092932099531122,
+   "false_triggers": 1
+  },
+  {
+   "participant": "P08",
+   "gesture": "first",
+   "rest_distance": 1.7893232107162476,
+   "miss_as_rest": 0.05787457148618673,
+   "confused_other": 0.029441419641056666,
+   "false_alarm": 0.09156763998114564,
+   "false_triggers": 1
+  },
+  {
+   "participant": "P08",
+   "gesture": "victoire",
+   "rest_distance": 2.087311267852783,
+   "miss_as_rest": 0.0696924069692407,
+   "confused_other": 0.0006453000645300065,
+   "false_alarm": 0.06621350070703813,
+   "false_triggers": 2
+  },
+  {
+   "participant": "P09",
+   "gesture": "fist",
+   "rest_distance": 1.9175350666046143,
+   "miss_as_rest": 0.11724723874256585,
+   "confused_other": 0.020603228547153782,
+   "false_alarm": 0.024922289769757654,
+   "false_triggers": 4
+  },
+  {
+   "participant": "P09",
+   "gesture": "one",
+   "rest_distance": 2.587981700897217,
+   "miss_as_rest": 0.023302074452969595,
+   "confused_other": 0.0,
+   "false_alarm": 0.015638324209831377,
+   "false_triggers": 1
+  },
+  {
+   "participant": "P09",
+   "gesture": "palm",
+   "rest_distance": 2.1696722507476807,
+   "miss_as_rest": 0.0485510930350788,
+   "confused_other": 0.009659379766141332,
+   "false_alarm": 0.008692542568701346,
+   "false_triggers": 0
+  },
+  {
+   "participant": "P09",
+   "gesture": "reverse",
+   "rest_distance": 1.0652889013290405,
+   "miss_as_rest": 0.08482142857142858,
+   "confused_other": 0.0,
+   "false_alarm": 0.10442054300883008,
+   "false_triggers": 46
+  },
+  {
+   "participant": "P09",
+   "gesture": "peace",
+   "rest_distance": 2.263698101043701,
+   "miss_as_rest": 0.0895361380798274,
+   "confused_other": 0.013807982740021575,
+   "false_alarm": 0.015624570186779633,
+   "false_triggers": 1
+  },
+  {
+   "participant": "P09",
+   "gesture": "three",
+   "rest_distance": 2.404356002807617,
+   "miss_as_rest": 0.09332191780821918,
+   "confused_other": 0.007919520547945206,
+   "false_alarm": 0.01305256787610376,
+   "false_triggers": 0
+  }
+ ],
+ "summary": {
+  "gesture_windows": {
+   "correct": 0.8994000432205971,
+   "other gesture": 0.01273212995010277,
+   "no gesture": 0.08786782682930029
+  },
+  "no_gesture_windows_as_gesture": 0.21645935015950146,
+  "false_triggers_by_phase": {
+   "rest": 31,
+   "transition": 66,
+   "free movement": 81
+  },
+  "minutes_by_phase": {
+   "rest": 15.669973757145877,
+   "transition": 14.762072087307974,
+   "free movement": 8.621685376993996
+  },
+  "false_triggers_per_min_by_phase": {
+   "rest": 1.978305801939411,
+   "transition": 4.470917064328997,
+   "free movement": 9.394914852279282
+  },
+  "rest_distance_correlation": {
+   "miss_as_rest": {
+    "rho": -0.11260992060104157,
+    "p": 0.4267096715454556
+   },
+   "confused_other": {
+    "rho": -0.0703937417436972,
+    "p": 0.6199700811000283
+   },
+   "false_alarm": {
+    "rho": -0.4280713736873559,
+    "p": 0.0015469650314755155
+   },
+   "false_triggers": {
+    "rho": -0.5694241337199857,
+    "p": 1.0558797347197694e-05
+   }
+  },
+  "false_trigger_share_closest_gesture": 0.3663834918220883
+ }
+}
