@@ -184,6 +184,8 @@ def main():
     ap.add_argument("--seconds", type=float, default=0, help="stop automatically after N s (0 = until Q)")
     ap.add_argument("--gui", action="store_true",
                     help="open the setup window (default when neither --gestures nor --enroll is given)")
+    ap.add_argument("--W", type=int, default=0,
+                    help="window length in frames (default: the encoder's); shorter reacts faster")
     args = ap.parse_args()
     if args.mode == "model" and (args.gui or not (args.gestures or args.enroll)):
         from live_setup import run_setup
@@ -213,6 +215,9 @@ def main():
                      f"--own data/raw --train P01,P02,... --loss proto --epochs 20 --out {args.ckpt}")
         enc, cfg = load_encoder(args.ckpt)
         torch.set_num_threads(2)
+        if args.W:  # the TCN pools over time, so it accepts shorter windows than it was trained on
+            print(f"window: {args.W} frames (encoder trained on {cfg['W']})")
+            cfg["W"] = args.W
         W = cfg["W"]
         if args.gestures:
             gestures = [g.strip() for g in args.gestures.split(",") if g.strip()]

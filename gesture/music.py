@@ -103,8 +103,21 @@ class AudioOut:
         self.voices = {}  # voice id -> dict(note, phase, age, release)
         self.next_id = 0
         self.lock = threading.Lock()
-        self.stream = sd.OutputStream(samplerate=samplerate, blocksize=blocksize, channels=1, dtype="float32",
-                                      latency="low", device=device, callback=self._callback)
+        kw = dict(samplerate=samplerate, blocksize=blocksize, channels=1, dtype="float32", latency="low",
+                  callback=self._callback)
+        self.stream = None
+        if device is None:
+            # Windows defaults to MME (~96 ms output latency measured on a Realtek laptop);
+            # WASAPI on the same speaker reports ~22 ms, so prefer it when it opens.
+            for h in sd.query_hostapis():
+                if "WASAPI" in h["name"] and h["default_output_device"] >= 0:
+                    try:
+                        self.stream = sd.OutputStream(device=h["default_output_device"], **kw)
+                        device = h["default_output_device"]
+                    except Exception:
+                        self.stream = None
+        if self.stream is None:
+            self.stream = sd.OutputStream(device=device, **kw)
         self.stream.start()
         self.sounding = []
         print(f"audio out: {sd.query_devices(device, 'output')['name']}, "

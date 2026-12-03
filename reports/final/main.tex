@@ -286,23 +286,63 @@ gesture start (prompt + 300\,ms); with $n_\text{on}=3$, the per-participant medi
 averages 14\,ms but ranges from $-167$ to $+331$\,ms, because people react to the prompt
 faster or slower than the 300\,ms we assume. This measures the classifier's decision delay,
 not the delay a player hears, which also includes camera, tracking and audio.
-To measure what a player experiences, we filmed the hand and the laptop screen together at
-120\,fps (8.3\,ms per frame) while one of us played with her own four-gesture enrollment, and
-counted frames from the moment the hand reached a new pose to the moment its chord appeared on
-screen (the sound is requested in the same step, plus the 19\,ms buffer). Over 15 chord changes
-the median delay is 550\,ms (range 250--1000\,ms): about 400\,ms into ``five'' and ``pizza'', and
+To measure what a player experiences, we filmed the hand and the laptop screen together in slow
+motion and counted frames from the moment the hand reached a new pose to the moment its chord
+appeared on screen (the sound is requested in the same step, plus the audio buffer). In free
+play at 120\,fps, with one of us using her own four-gesture enrollment, the median delay over
+15 chord changes is 550\,ms (range 250--1000\,ms): about 400\,ms into ``five'' and ``pizza'', and
 610\,ms into ``thumbs up'' and ``peace'', the gestures whose enrollment gave the tightest
-thresholds. This is far from the tens of milliseconds musicians expect, and our offline delay
-measure, which assumes when the gesture starts, did not reveal it. The 16-frame window (533\,ms)
-is the main cause: it has to contain mostly the new pose before its embedding falls inside the
-threshold. Two offline tests confirm the lever and its cost. Feeding the first-seed encoder only
-the last 8 frames of each window starts chords 121\,ms earlier for every participant but raises
-false triggers from 4.5 to 6.5 per minute. Retraining with $W=8$ (3 seeds) starts chords
-179\,ms earlier (earlier for all 9 participants, $p=0.004$), at the cost of 0.73 instead of
-0.76 macro-F1 at $K=5$ (lower for 9 of 9) and 9.4 instead of 6.4 false triggers per minute
-(more for 7 of 9, $p=0.03$). Shorter windows thus trade silence for speed, so the instrument lets the player choose
-either encoder in its setup window; a per-frame onset
-detector whose chord the windowed encoder then confirms or cancels may avoid the trade.
+thresholds. A controlled test at 240\,fps on a Windows laptop (30\,fps webcam, tracking
+11--23\,ms per frame), opening the hand from a fist about ten times per setting, separates the
+causes (Table~\ref{tab:latency}). About 100\,ms is camera capture and display, before the
+pipeline sees the hand. Rule-based finger counting, which decides from a single frame, takes
+162\,ms with $n_\text{on}=3$ and 96\,ms with $n_\text{on}=1$: the two extra frames of hysteresis
+cost 66\,ms, and with $n_\text{on}=1$ five of eleven trials played an intermediate finger count,
+against none with $n_\text{on}=3$. Our model takes 569\,ms (508\,ms with $n_\text{on}=1$),
+in line with free play. This is far from the tens of milliseconds musicians expect, and our
+offline delay measure, which assumes when the gesture starts, did not reveal it, because
+participants pre-shape the hand while the prompt announces the next gesture. The 16-frame
+window (533\,ms) is the main cause: it has to contain mostly the new pose (about 12 of its 16
+frames) before its embedding falls inside the threshold. Shortening it is the lever, at a
+cost. Because the TCN pools over time, the same encoder accepts 8-frame windows: live, this
+brings the latency to 308\,ms (233\,ms with $n_\text{on}=1$) with the camera part unchanged,
+and the player found the instrument much more playable; offline, feeding the first-seed
+encoder only the last 8 frames of each window starts chords 121\,ms earlier for every
+participant but raises false triggers from 4.5 to 6.5 per minute. Retraining with $W=8$
+(3 seeds) starts chords 179\,ms earlier (earlier for all 9 participants, $p=0.004$), at the
+cost of 0.73 instead of 0.76 macro-F1 at $K=5$ (lower for 9 of 9) and 9.4 instead of 6.4 false
+triggers per minute (more for 7 of 9, $p=0.03$). Shorter windows thus trade silence for speed,
+so the instrument lets the player choose either encoder in its setup window; a per-frame onset
+detector whose chord the windowed encoder then confirms or cancels may avoid the trade. With
+the 22\,ms output latency of the Windows audio driver (WASAPI, against 96\,ms with the default
+MME driver), the instrument answers a change of gesture in about a quarter of a second with
+8 frames and half a second with 16, enough to change chords in a slow progression but not yet
+to play in rhythm.
+
+\begin{table}[h]
+  \centering
+  \small
+  \begin{tabular}{lcccc}
+    \toprule
+    Decision & $n_\text{on}$ & Latency, ms & Trials & Wrong chord first \\
+    \midrule
+    Finger count, 1 frame   & 3 & 162 (108--233) & 10 & 0 \\
+    Finger count, 1 frame   & 1 & \phantom{0}96 (88--133)\phantom{0} & 11 & 5 \\
+    Ours, 16 frames, $K=5$  & 3 & 569 (529--633) & 8 & -- \\
+    Ours, 16 frames, $K=5$  & 1 & 508 (492--550) & 9 & -- \\
+    Ours, 8 frames, $K=5$   & 3 & 308 (196--350) & 11 & -- \\
+    Ours, 8 frames, $K=5$   & 1 & 233 (208--371) & 11 & -- \\
+    \bottomrule
+  \end{tabular}
+  \caption{End-to-end latency from a 240\,fps video of hand and screen on a Windows laptop,
+  from the hand finishing to open (from a fist) to the chord appearing on screen: median
+  (range) over trials, and trials that showed an intermediate chord first. Our model was
+  enrolled with only these two gestures, so it has no intermediate chord to play; it never
+  replayed the fist's chord. The 8-frame rows use the same encoder, trained on 16 frames.
+  Four trials in which the tracker lost the hand are excluded. Sound adds the 22\,ms output
+  latency of the audio driver.}
+  \label{tab:latency}
+\end{table}
 
 \paragraph{Robustness to tremor.} We add a 4--12\,Hz oscillation (rotation about the wrist plus
 per-joint motion growing with distance from the wrist) to every window of the held-out
@@ -350,7 +390,9 @@ pretraining, and our aspect-ratio correction is a per-user estimate. We did not 
 dynamic gestures of Jester (running the tracker on 5\,M low-resolution frames). We used three
 training seeds (one for HaGRID pretraining); false triggers vary by about 1.4 per minute across
 seeds, and with 9 participants only large differences are reliable. Labels come from prompt
-timing, so window-level metrics penalize natural variation in how fast people react.
+timing, so window-level metrics penalize natural variation in how fast people react, and the
+offline onset delay misses the half second our 16-frame window needs to switch gestures
+live; we measured end-to-end latency for one player per video, on two laptops.
 
 \section{Conclusion and future work}
 Personalized gestures are practical with a small encoder trained on other people: three to
@@ -358,7 +400,11 @@ five repetitions per gesture give 0.74--0.76 macro-F1 on new people and new gest
 rejection threshold scaled to the enrollment size keeps the instrument silent at rest,
 with 6.4 false onsets per minute against 20--24 for per-user baselines. The training loss
 matters more than the architecture, and static public data transfers but does not replace
-continuous recordings. Next steps are recording players with
+continuous recordings. The main obstacle to playing in rhythm is latency: the model switches gestures once most
+of its window shows the new one, so halving the window to 8 frames already brings the
+delay from 569 to 308\,ms, but retrained on 8 frames the encoder triggers more often at rest.
+The first next step is a fast per-frame onset detector whose chord the windowed encoder
+confirms or cancels, so that the instrument reacts quickly without losing its silence. Further steps are recording players with
 real motor constraints, a user study playing chord progressions, and dynamic public data
 (Jester) for pretraining.
 
