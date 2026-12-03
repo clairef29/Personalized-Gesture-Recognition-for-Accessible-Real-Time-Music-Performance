@@ -1,0 +1,40 @@
+{
+ "args": {
+  "static": "data/synthetic/hagrid.npz",
+  "dynamic": null,
+  "own": null,
+  "train": "",
+  "val": "",
+  "init": null,
+  "loss": "proto",
+  "arch": "tcn",
+  "dims": 2,
+  "hidden": 128,
+  "emb": 64,
+  "W": 16,
+  "stride": 2,
+  "way": 6,
+  "shot": 5,
+  "query": 10,
+  "episodes": 20,
+  "epochs": 2,
+  "lr": 0.001,
+  "strong_tremor": false,
+  "out": "checkpoints/synthetic/proto_pre.pt",
+  "seed": 0
+ },
+ "history": [
+  {
+   "epoch": 0,
+   "loss": 0.06703611543284752,
+   "train_acc": 0.9766666620969773,
+   "time_s": 1.6750500202178955
+  },
+  {
+   "epoch": 1,
+   "loss": 0.020252574083315978,
+   "train_acc": 0.9966666668653488,
+   "time_s": 1.6231400966644287
+  }
+ ]
+}

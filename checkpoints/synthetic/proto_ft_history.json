@@ -1,0 +1,42 @@
+{
+ "args": {
+  "static": null,
+  "dynamic": null,
+  "own": "data/synthetic/raw",
+  "train": "S00,S01,S02",
+  "val": "S03",
+  "init": "checkpoints/synthetic/proto_pre.pt",
+  "loss": "proto",
+  "arch": "tcn",
+  "dims": 2,
+  "hidden": 128,
+  "emb": 64,
+  "W": 16,
+  "stride": 2,
+  "way": 6,
+  "shot": 5,
+  "query": 10,
+  "episodes": 20,
+  "epochs": 2,
+  "lr": 0.001,
+  "strong_tremor": false,
+  "out": "checkpoints/synthetic/proto_ft.pt",
+  "seed": 0
+ },
+ "history": [
+  {
+   "epoch": 0,
+   "loss": 4.754247824661434,
+   "train_acc": 0.8008333340287208,
+   "time_s": 1.6972980499267578,
+   "val_f1_k5": 0.9293459180695898
+  },
+  {
+   "epoch": 1,
+   "loss": 11.991494537517429,
+   "train_acc": 0.9274999916553497,
+   "time_s": 1.7438499927520752,
+   "val_f1_k5": 0.9249787887694335
+  }
+ ]
+}
