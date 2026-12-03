@@ -162,7 +162,9 @@ def main():
             gestures = [g.strip() for g in args.gestures.split(",") if g.strip()]
             path, use_all = enroll_live(cap, tracker, gestures, args.k), True
         elif args.enroll:
-            path, use_all = args.enroll, False
+            # a saved live enrollment has exactly K reps: use them all, like right after enrolling
+            path = args.enroll
+            use_all = str(np.load(path)["participant"]) == "live"
         else:
             sys.exit("model mode needs --gestures (live enrollment) or --enroll <recording.npz>")
         from gesture.fewshot import default_alpha
@@ -256,10 +258,12 @@ def main():
             text = f"{names[active]}  ->  {lab}"
         else:
             text = "-"
-        cv2.putText(view, text, (20, 50), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (0, 255, 0), 3)
-        cv2.putText(view, f"raw: {names[k] if k < len(names) else k}" +
-                    (f"   modifier: {mod_state if mod_state is not None else 'none'}" if args.modifier else ""),
-                    (20, 90), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (200, 200, 200), 2)
+        raw = f"raw: {names[k] if k < len(names) else k}" + \
+            (f"   modifier: {mod_state if mod_state is not None else 'none'}" if args.modifier else "")
+        # black text on a white outline: readable on light and dark backgrounds
+        for t, org, scale, th in ((text, (20, 50), 1.2, 3), (raw, (20, 90), 0.7, 2)):
+            cv2.putText(view, t, org, cv2.FONT_HERSHEY_SIMPLEX, scale, (255, 255, 255), th + 5)
+            cv2.putText(view, t, org, cv2.FONT_HERSHEY_SIMPLEX, scale, (0, 0, 0), th)
         cv2.imshow("live", view)
         if cv2.waitKey(1) & 0xFF == ord("q"):
             break
