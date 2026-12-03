@@ -3,7 +3,7 @@
 Milestone draft: `reports/milestone/main.tex` (copy into Overleaf to compile; the style file
 and `references.bib` live there).
 
-## Status (2026-12-02): final report due Friday 2026-12-04, 23:59
+## Status (2026-12-03): final report due Friday 2026-12-04, 23:59
 
 Final report draft: `reports/final/main.tex` (tables `results_table.tex`, `results_stream.tex`,
 figures in `reports/final/figures/`). Milestone files are frozen.
@@ -20,6 +20,7 @@ figures in `reports/final/figures/`). Milestone files are frozen.
 | HaGRID: annotations in `~/hagrid` (outside the repo), per-user aspect correction, pretraining | linear probe 0.68 at K=5 (beats per-user baselines); pretraining ours on HaGRID: +0.01 at most, false triggers unchanged (`reports/final/hagrid/`) |
 | Error analysis (`scripts/errors.py` -> `results/lopo/errors.json`) | 90% of gesture windows right, 8.8% rejected, 1.3% other gesture; false triggers 2.0/min prompted rest, 4.5 transitions, 9.4 free movement; gestures close to rest cause them (Spearman -0.57) |
 | Ablations (`scripts/lopo.py --arch gru` / `--loss supcon`, `scripts/eval_normalized.py`, `scripts/ablation_table.py`) | GRU = TCN on F1 (0.76), 5.4 vs 4.5 false/min (not consistent, p=0.46); SupCon worse: 0.73 F1, 9.8 false/min (p=0.02), evaluated on normalized embeddings |
+| 3 training seeds (`results/run_seeds.sh`, `scripts/seeds.py`, `scripts/seed_tables.py`) | done: report tables now seed-averaged. Ours F1 0.76 ±0.006 over seeds, false triggers 6.4 ±1.4/min (seeds: 4.5, 7.4, 7.2); ranking of methods identical in every seed. GRU 6.0 (n.s.), SupCon 10.2 (p=0.01), "no gesture" in every episode 5.9 (n.s., not adopted; live model unchanged) |
 | Poster (`reports/poster/poster.tex`, tikzposter A0 landscape; figures via `scripts/figures.py --poster`) | done, compiles |
 | `live.py` replayed on recordings without camera | per-frame path works, 1.3 ms/frame; camera still untested |
 

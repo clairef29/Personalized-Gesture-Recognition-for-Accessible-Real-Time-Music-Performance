@@ -44,9 +44,9 @@ convolutional encoder, trained episodically on other people, embeds half-second 
 windows; and a prototype classifier with a per-gesture rejection threshold decides which
 gesture, if any, is being performed. On 9 participants who each chose their own gestures,
 evaluated leave-one-participant-out, our method reaches 0.76 macro-F1 with 5
-repetitions per gesture against 0.62 for nearest neighbor on keypoints and 0.63 for a
-per-user MLP, and produces 4.5 false chord onsets per minute of rest against 23.7
-and 18.2. Choosing the rejection threshold per enrollment size makes the system usable
+repetitions per gesture against 0.62 for nearest neighbor on keypoints and for a
+per-user MLP, and produces 6.4 false chord onsets per minute when not playing against 24.3
+and 20.1 (averages over three training seeds). Choosing the rejection threshold per enrollment size makes the system usable
 from a single repetition per gesture.
 \end{abstract}
 
@@ -159,10 +159,11 @@ The threshold adapts to each gesture's own variability. The spread of $K$ repeti
 underestimates the spread of future ones, increasingly so as $K$ shrinks, so the scale
 $\alpha_K$ depends on $K$: we choose it from $\{1, 1.25, \dots, 4, \infty\}$ by nested
 leave-one-participant-out (for each held-out participant, the value that is best on the
-other eight). Every fold selects $\alpha_1 = \infty$ (no threshold; rejection is left to the
-``no gesture'' prototype) and $\alpha_5 = 1.5$; most select $\alpha_3 = 2$ (6 of 9 folds,
-otherwise 2.5) and $\alpha_{10} = 1.25$ (7 of 9, otherwise 1). The live instrument uses
-these majority values.
+other eight). Over 9 folds and 3 training seeds, every fold selects $\alpha_1 = \infty$ (no
+threshold; rejection is left to the ``no gesture'' prototype) and $\alpha_5 = 1.5$; $\alpha_3$ is
+2 or 2.5 (14 and 12 of 27 folds, once 3) and $\alpha_{10}$ is 1.25 or 1 (14 and 13 of 27), values
+between which F1 is nearly flat (Fig.~\ref{fig:alpha}). The live instrument uses $\alpha_3=2$
+and $\alpha_{10}=1.25$.
 
 \paragraph{Triggering and sound.} A chord starts after $n_\text{on}=3$ consecutive frames
 agree on a gesture and stops after $n_\text{off}=3$ frames of ``no gesture''. Players map
@@ -186,22 +187,27 @@ repetitions (20 episodes per participant). The \emph{streaming replay} feeds eac
 recording frame by frame through classifier and hysteresis, after enrolling with $K=5$
 repetitions, and counts \emph{false triggers} (chord onsets during rest, transitions or
 free movement, per minute), the \emph{hit rate} (fraction of held-out gesture repetitions
-that triggered the right chord) and \emph{wrong-gesture triggers}.
+that triggered the right chord) and \emph{wrong-gesture triggers}. We train every fold with
+three random seeds (initialization and episode sampling), which changes nothing else in the
+protocol; tables report the seed average, and figures and the error analysis use the first seed.
 
 \input{results_table}
 \input{results_stream}
 
 \paragraph{Main results.} Table~\ref{tab:results} shows that our encoder outperforms both
-baselines at every $K$, by 0.13--0.14 macro-F1 at $K=5$, and on every one of the 9 held-out
-participants at every $K$ (by at least 0.03). Learning an embedding on other people is what makes
+baselines at every $K$, by 0.14 macro-F1 at $K=5$, and on every one of the 9 held-out
+participants at every $K$, in each seed separately (by at least 0.025). Across seeds, mean
+macro-F1 varies by less than 0.01 (Table~\ref{tab:ablation}). Learning an embedding on other people is what makes
 few examples sufficient: the $k$-NN and MLP baselines see the same enrollment data but no
 prior knowledge of hands. Performance saturates after $K=3$ to 5 repetitions, which takes
 under a minute to enroll. The threshold adds 0.03--0.04 window F1 for $K \ge 3$, but its main
-effect is in streaming (Table~\ref{tab:stream}): it cuts false triggers from 10.7 to 4.5 per
-minute (23.7 for $k$-NN) and wrong-gesture triggers from 4.9 to 1.9 per recording, for a
-hit rate of 0.91 against 0.94 without it. On the six participants of our milestone, false
-triggers fell from 7.2 to 4.3 per minute with the same method once each fold was trained on
-8 people instead of 5, which suggests that more training participants still help.
+effect is in streaming (Table~\ref{tab:stream}): it cuts false triggers from 11.5 to 6.4 per
+minute (24.3 for $k$-NN, 20.1 for the MLP; fewer for 8 of 9 participants, Wilcoxon $p=0.008$)
+and wrong-gesture triggers from 4.2 to 2.3 per recording, for a hit rate of 0.92 against 0.94
+without it. Our method has fewer false triggers than both baselines for every participant.
+False triggers are much less stable than F1 across training seeds: 4.5, 7.4 and 7.2 per minute
+for the three seeds (per participant, from 0.8 to 21.6), so a single run can be misleading.
+The ranking of the methods is the same in every seed.
 
 \begin{figure}[t]
   \centering
@@ -229,8 +235,8 @@ poses become 16-frame windows with slow random drift. The linear probe on this e
 (Table~\ref{tab:results}) beats both per-user baselines (0.68 versus 0.62--0.63 at $K=5$)
 without seeing any of our participants, so public data does transfer to new users and new
 gestures. However, pretraining our encoder on HaGRID before episodic training on our
-participants changes macro-F1 by at most $+0.01$ and false triggers not at all
-(Table~\ref{tab:ablation}). The gap between the probe and
+participants changes macro-F1 by at most $+0.01$ and false triggers not at all (4.6 versus
+4.5 per minute for the same seed; Table~\ref{tab:ablation}). The gap between the probe and
 our encoder suggests that what matters most is training on continuous recordings that
 contain rest, transitions and free movement, which static image datasets lack.
 
@@ -238,14 +244,18 @@ contain rest, transitions and free movement, which static image datasets lack.
 
 \paragraph{Ablations.} Table~\ref{tab:ablation} changes one component at a time. A
 two-layer GRU (hidden size 128, last state) in place of the TCN gives the same window F1
-with fewer parameters (0.19\,M), but 5.4 instead of 4.5 false triggers per minute; the difference is
-not consistent across participants (TCN better for 5 of 9, Wilcoxon $p=0.46$), so the
-architecture matters little at this scale. Training with the supervised contrastive
-loss~\cite{khosla2020supervised} (temperature 0.1, same episodes) instead of the prototypical
-loss is worse on both counts: 0.73 instead of 0.76 macro-F1 at $K=5$ and 9.8 instead of 4.5
-false triggers per minute (more false triggers for 8 of 9 participants, $p=0.02$). The
-prototypical loss optimizes exactly what we do at test time, distances from windows to
-class means, which also makes the distance threshold meaningful.
+with fewer parameters (0.19\,M) and 6.0 instead of 6.4 false triggers per minute; per
+participant (seed-averaged) neither is consistently better (GRU fewer false triggers for 4 of 9,
+Wilcoxon $p=1.0$), so the architecture matters little at this scale. Training with the
+supervised contrastive loss~\cite{khosla2020supervised} (temperature 0.1, same episodes)
+instead of the prototypical loss is worse on both counts, in every seed: 0.73 instead of 0.76
+macro-F1 at $K=5$ (lower for 7 of 9 participants, $p=0.04$) and 10.2 instead of 6.4 false
+triggers per minute (more for 8 of 9, $p=0.01$). The prototypical loss optimizes exactly what
+we do at test time, distances from windows to class means, which also makes the distance
+threshold meaningful. Since most errors are between a gesture and ``no gesture'' (below), we
+also forced ``no gesture'' into every training episode instead of 6 random classes: false
+triggers go from 6.4 to 5.9 per minute but not consistently (fewer for 4 of 9, $p=1.0$), and
+F1 is unchanged; we keep the simpler sampling.
 
 \paragraph{Rejection at small $K$.} At the milestone, the fixed threshold collapsed at
 $K=1$ (macro-F1 0.29 versus 0.67 without it), because the windows of a single
@@ -275,7 +285,7 @@ training, and the prototypes average it out. Synthetic tremor is only a proxy fo
 motor impairments.
 
 \paragraph{Error analysis.} We replay our classifier ($K=5$) on every held-out participant
-and attribute each error (\texttt{scripts/errors.py}). Errors are almost all between a gesture
+and attribute each error (\texttt{scripts/errors.py}, first seed). Errors are almost all between a gesture
 and ``no gesture'': 90.0\% of gesture windows are recognized, 8.8\% are rejected and only
 1.3\% are taken for another gesture (7.7\% for one participant, under 1.1\% for all
 others). Conversely, 22\% of no-gesture windows, mostly transitions, are assigned a gesture,
@@ -309,16 +319,16 @@ constraints (two fingers, wrist only, reduced amplitude) but did not collect the
 synthetic tremor is only a proxy. Nine participants is small, and the per-participant
 spread is large. HaGRID's handedness is not annotated, so left hands were not mirrored during
 pretraining, and our aspect-ratio correction is a per-user estimate. We did not use the
-dynamic gestures of Jester (running the tracker on 5\,M low-resolution frames). Each
-configuration was trained with a single seed, and with 9 participants only large differences
-are reliable. Labels come from prompt
+dynamic gestures of Jester (running the tracker on 5\,M low-resolution frames). We used three
+training seeds (one for HaGRID pretraining); false triggers vary by about 1.4 per minute across
+seeds, and with 9 participants only large differences are reliable. Labels come from prompt
 timing, so window-level metrics penalize natural variation in how fast people react.
 
 \section{Conclusion and future work}
 Personalized gestures are practical with a small encoder trained on other people: three to
 five repetitions per gesture give 0.74--0.76 macro-F1 on new people and new gestures, and a
 rejection threshold scaled to the enrollment size keeps the instrument silent at rest,
-with 4.5 false onsets per minute against 18--24 for per-user baselines. The training loss
+with 6.4 false onsets per minute against 20--24 for per-user baselines. The training loss
 matters more than the architecture, and static public data transfers but does not replace
 continuous recordings. Next steps are recording players with
 real motor constraints, a user study playing chord progressions, and dynamic public data

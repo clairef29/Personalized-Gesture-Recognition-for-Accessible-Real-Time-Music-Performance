@@ -118,16 +118,16 @@ def alpha_plot(res, out):
     save(fig, out, "alpha")
 
 
-def stream_bars(res, out):
-    """False triggers per minute per method (K=5 streaming replay), for the poster."""
+def stream_bars(runs, out):
+    """False triggers per minute per method (K=5 streaming replay, mean over seed runs), for the poster."""
     fig, ax = plt.subplots(figsize=(3.4, 2.2))
-    ms = [m for m in reversed(METHODS) if res["stream"].get(m)]
-    vals = [np.mean([r["false_triggers_per_min"] for r in res["stream"][m]]) for m in ms]
+    ms = [m for m in reversed(METHODS) if runs[0]["stream"].get(m)]
+    vals = [np.mean([np.mean([r["false_triggers_per_min"] for r in res["stream"][m]]) for res in runs]) for m in ms]
     bars = ax.barh([SHORT[m] for m in ms], vals, height=0.6, color=[COLOR[m] for m in ms])
     for b, v in zip(bars, vals):
         ax.annotate(f"{v:.1f}", (v, b.get_y() + b.get_height() / 2), textcoords="offset points",
                     xytext=(4, 0), va="center", fontsize="small", color=TEXT)
-    ax.set_xlabel("False triggers / min ($K=5$)"); ax.grid(axis="y", visible=False)
+    ax.set_xlabel(f"False triggers / min ($K=5$, {len(runs)} seeds)"); ax.grid(axis="y", visible=False)
     ax.set_xlim(0, max(vals) * 1.15)
     save(fig, out, "stream_bars")
 
@@ -170,6 +170,8 @@ def main():
     ap.add_argument("--sweeps", default="results/lopo/sweeps.json")
     ap.add_argument("--errors", default="results/lopo/errors.json")
     ap.add_argument("--out", default="reports/final/figures")
+    ap.add_argument("--seed-runs", nargs="*", default=["results/lopo_s1/results.json", "results/lopo_s2/results.json"],
+                    help="other seeds' results, averaged into the streaming bars")
     ap.add_argument("--poster", action="store_true", help="larger text, written to reports/poster/figures")
     args = ap.parse_args()
     os.chdir(ROOT)
@@ -183,7 +185,8 @@ def main():
     if os.path.exists(args.results):
         res = json.load(open(args.results))
         f1_vs_k(res, args.out)
-        stream_bars(res, args.out)
+        seeds = [res] + [json.load(open(p)) for p in args.seed_runs if os.path.exists(p)]
+        stream_bars(seeds, args.out)
         alpha_plot(res, args.out)
     if os.path.exists(args.sweeps):
         sw = json.load(open(args.sweeps))

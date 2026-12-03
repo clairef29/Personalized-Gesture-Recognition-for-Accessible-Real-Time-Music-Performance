@@ -59,8 +59,8 @@
     {\color{muted}\fontsize{40}{48}\selectfont Claire Fitussi \quad Constance Rouffet \qquad Stanford CS230, Fall 2026\par}
   \end{minipage}\hfill
   \begin{minipage}{0.14\linewidth}\raggedleft
-    {\color{accent}\fontsize{120}{120}\selectfont\bfseries 4.5\par}
-    {\color{muted}\fontsize{28}{34}\selectfont false chords / min\\ (k-NN: 23.7)\par}
+    {\color{accent}\fontsize{120}{120}\selectfont\bfseries 6.4\par}
+    {\color{muted}\fontsize{28}{34}\selectfont false chords / min\\ (k-NN: 24.3)\par}
   \end{minipage}
 }
 
@@ -149,14 +149,14 @@
   \centering
   \begin{tabular}{lcccc}
     \toprule
-    Macro-F1 (9 held-out people) & $K=1$ & $K=3$ & $K=5$ & $K=10$ \\
+    Macro-F1 (9 held-out people, 3 seeds) & $K=1$ & $K=3$ & $K=5$ & $K=10$ \\
     \midrule
-    $k$-NN on keypoints                & 0.53 & 0.60 & 0.62 & 0.60 \\
-    Per-user MLP                       & 0.50 & 0.59 & 0.63 & 0.62 \\
+    $k$-NN on keypoints                & 0.53 & 0.60 & 0.62 & 0.61 \\
+    Per-user MLP                       & 0.50 & 0.59 & 0.62 & 0.62 \\
     HaGRID encoder + linear head       & 0.64 & 0.68 & 0.68 & 0.65 \\
-    Ours, no threshold                 & \textbf{0.67} & 0.72 & 0.72 & 0.70 \\
-    Ours, fixed $\alpha=1.5$           & 0.29 & 0.73 & \textbf{0.76} & 0.73 \\
-    \textbf{Ours} ($\alpha_K$)         & \textbf{0.67} & \textbf{0.74} & \textbf{0.76} & \textbf{0.74} \\
+    Ours, no threshold                 & \textbf{0.68} & 0.72 & 0.72 & 0.71 \\
+    Ours, fixed $\alpha=1.5$           & 0.30 & 0.73 & \textbf{0.76} & \textbf{0.74} \\
+    \textbf{Ours} ($\alpha_K$)         & \textbf{0.68} & \textbf{0.74} & \textbf{0.76} & \textbf{0.74} \\
     \bottomrule
   \end{tabular}
 
@@ -175,9 +175,9 @@
   \begin{minipage}[t]{0.43\linewidth}\vspace{2mm}\raggedright
     Frame-by-frame replay of each held-out recording, $K=5$:
     \begin{itemize}
-      \item \textbf{false chords}: 4.5 / min, \textbf{5$\times$ fewer} than $k$-NN;
-      \item \textbf{hit rate}: 0.91 of gestures play the right chord;
-      \item \textbf{wrong chords}: 1.9 per recording (6.6 for $k$-NN).
+      \item \textbf{false chords}: 6.4 / min, \textbf{4$\times$ fewer} than $k$-NN;
+      \item \textbf{hit rate}: 0.92 of gestures play the right chord;
+      \item \textbf{wrong chords}: 2.3 per recording (7.4 for $k$-NN).
     \end{itemize}
   \end{minipage}
 }
@@ -186,12 +186,12 @@
   \centering
   \begin{tabular}{lcc}
     \toprule
-    One change at a time & F1 ($K=5$) & False chords/min \\
+    One change & F1 ($K=5$) & False chords/min ($\pm$ seeds) \\
     \midrule
-    \textbf{Ours} (TCN, prototypical loss) & \textbf{0.76} & \textbf{4.5} \\
-    GRU encoder & 0.76 & 5.4 \\
-    Supervised contrastive loss & 0.73 & 9.8 \\
-    + HaGRID pretraining (680k hands) & 0.76 & 4.6 \\
+    \textbf{Ours} (TCN, prototypical loss) & \textbf{0.76} & 6.4\,{\color{muted}$\pm$1.4} \\
+    GRU encoder & 0.76 & 6.0\,{\color{muted}$\pm$0.5} \\
+    Supervised contrastive loss & 0.73 & 10.2\,{\color{muted}$\pm$1.5} \\
+    ``No gesture'' in every episode & 0.76 & 5.9\,{\color{muted}$\pm$1.1} \\
     \bottomrule
   \end{tabular}
 }

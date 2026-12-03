@@ -1,18 +1,21 @@
 \begin{table}[h]
   \centering
+  \setlength{\tabcolsep}{4pt}
+  \small
   \begin{tabular}{lcccccc}
     \toprule
     & \multicolumn{4}{c}{Macro-F1} & \multicolumn{2}{c}{Streaming, $K=5$} \\
     \cmidrule(lr){2-5} \cmidrule(lr){6-7}
     Variant & $K=1$ & $K=3$ & $K=5$ & $K=10$ & False/min & Hit rate \\
     \midrule
-    Ours (TCN, prototypical) & 0.67 & 0.74 & 0.76 & 0.74 & 4.5 & 0.91 \\
+    Ours (TCN, prototypical) & 0.68\,{\scriptsize$\pm$0.004} & 0.74\,{\scriptsize$\pm$0.006} & 0.76\,{\scriptsize$\pm$0.006} & 0.74\,{\scriptsize$\pm$0.003} & 6.4\,{\scriptsize$\pm$1.4} & 0.92\,{\scriptsize$\pm$0.018} \\
     \midrule
-    GRU encoder & 0.66 & 0.75 & 0.76 & 0.74 & 5.4 & 0.92 \\
-    Contrastive loss & 0.66 & 0.73 & 0.73 & 0.72 & 9.8 & 0.90 \\
-    Pretrained on HaGRID first & 0.67 & 0.75 & 0.76 & 0.75 & 4.6 & 0.93 \\
+    GRU encoder & 0.66\,{\scriptsize$\pm$0.001} & 0.75\,{\scriptsize$\pm$0.006} & 0.76\,{\scriptsize$\pm$0.001} & 0.75\,{\scriptsize$\pm$0.002} & 6.0\,{\scriptsize$\pm$0.5} & 0.93\,{\scriptsize$\pm$0.012} \\
+    Contrastive loss & 0.66\,{\scriptsize$\pm$0.002} & 0.72\,{\scriptsize$\pm$0.004} & 0.73\,{\scriptsize$\pm$0.004} & 0.72\,{\scriptsize$\pm$0.002} & 10.2\,{\scriptsize$\pm$1.5} & 0.91\,{\scriptsize$\pm$0.008} \\
+    ``No gesture'' in every episode & 0.68\,{\scriptsize$\pm$0.007} & 0.75\,{\scriptsize$\pm$0.002} & 0.76\,{\scriptsize$\pm$0.003} & 0.74\,{\scriptsize$\pm$0.004} & 5.9\,{\scriptsize$\pm$1.1} & 0.92\,{\scriptsize$\pm$0.005} \\
+    Pretrained on HaGRID first$^*$ & 0.67 & 0.75 & 0.76 & 0.75 & 4.6 & 0.93 \\
     \bottomrule
   \end{tabular}
-  \caption{Ablations, each changing one component of our method and rerunning the full leave-one-participant-out protocol (9 participants, nested $\alpha_K$). The contrastive encoder is evaluated on L2-normalized embeddings, the space its loss is defined in.}
+  \caption{Ablations, each changing one component of our method and rerunning the full leave-one-participant-out protocol (9 participants, nested $\alpha_K$). Mean $\pm$ std over 3 training seeds. The contrastive encoder is evaluated on L2-normalized embeddings, the space its loss is defined in. $^*$One seed (seed 0, for which ours gives 0.76 and 4.5).}
   \label{tab:ablation}
 \end{table}
