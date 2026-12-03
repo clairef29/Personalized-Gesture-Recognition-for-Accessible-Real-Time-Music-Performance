@@ -3,6 +3,33 @@
 Milestone draft: `reports/milestone/main.tex` (copy into Overleaf to compile; the style file
 and `references.bib` live there).
 
+## Status (2026-12-02): final report due Friday 2026-12-04, 23:59
+
+Final report draft: `reports/final/main.tex` (tables `results_table.tex`, `results_stream.tex`,
+figures in `reports/final/figures/`). Milestone files are frozen.
+
+| Done | Result |
+|------|--------|
+| 9 participants, normal condition (68.8 min, 60,286 windows) | no more recordings planned |
+| LOPO, 9 participants (`scripts/lopo.py --tex-dir reports/final`) | ours 0.67 / 0.74 / 0.76 / 0.74 macro-F1 at K = 1/3/5/10; k-NN 0.62, MLP 0.63 at K=5; ours wins on all 9 participants at every K |
+| Threshold per K (nested LOPO): alpha = none / 2 / 1.5 / 1.25 for K = 1/3/5/10 | fixes the K=1 collapse (0.29 -> 0.67); `fewshot.default_alpha` |
+| Streaming, K=5 | 4.5 false triggers/min (k-NN 23.7, MLP 18.2, no threshold 10.7), hit rate 0.91 |
+| Hysteresis sweep (`scripts/sweeps.py hysteresis`) | each extra frame of n_on: ~+33 ms, -0.5 to -1.2 false triggers/min; keep n_on = 3 |
+| Synthetic tremor (`scripts/sweeps.py tremor`) | ours -0.01 F1 at the largest amplitude, k-NN -0.05 |
+| Instrument (`scripts/live.py`, `gesture/music.py`) | built-in audio, `--map`, live enrollment, `--modifier` second hand; encoder `checkpoints/proto_all.pt` |
+| HaGRID: annotations in `~/hagrid` (outside the repo), per-user aspect correction, pretraining | linear probe 0.68 at K=5 (beats per-user baselines); pretraining ours on HaGRID: +0.01 at most, false triggers unchanged (`reports/final/hagrid/`) |
+| Error analysis (`scripts/errors.py` -> `results/lopo/errors.json`) | 90% of gesture windows right, 8.8% rejected, 1.3% other gesture; false triggers 2.0/min prompted rest, 4.5 transitions, 9.4 free movement; gestures close to rest cause them (Spearman -0.57) |
+| Ablations (`scripts/lopo.py --arch gru` / `--loss supcon`, `scripts/eval_normalized.py`, `scripts/ablation_table.py`) | GRU = TCN on F1 (0.76), 5.4 vs 4.5 false/min (not consistent, p=0.46); SupCon worse: 0.73 F1, 9.8 false/min (p=0.02), evaluated on normalized embeddings |
+| Poster (`reports/poster/poster.tex`, tikzposter A0 landscape; figures via `scripts/figures.py --poster`) | done, compiles |
+| `live.py` replayed on recordings without camera | per-frame path works, 1.3 ms/frame; camera still untested |
+
+Remaining:
+1. Try the instrument with the camera (Claire), contributions section, optional 240 fps latency video.
+2. Overleaf: copy `reports/final/` (main.tex, tables, figures/, references.bib) and `reports/poster/`;
+   check the page limit (body ~5.5 pages + references with the NeurIPS style).
+
+Dropped (future work): Jester, user study, simulated-constraint recordings.
+
 ## Status (2026-11-09)
 
 | Done | Notes |

@@ -111,6 +111,20 @@ class PrototypeClassifier:
         return pred
 
 
+# Threshold scale per enrollment size, chosen by nested leave-one-participant-out on our 9
+# participants (scripts/lopo.py): one repetition underestimates a gesture's spread, so at
+# K=1 the threshold only hurts and rejection is left to the "no gesture" prototype.
+ALPHA_BY_K = {1: None, 3: 2.0, 5: 1.5, 10: 1.25}
+
+
+def default_alpha(K):
+    """alpha for K enrollment repetitions (nearest tuned K, rounding towards stricter)."""
+    if K <= 1:
+        return None
+    ks = sorted(k for k in ALPHA_BY_K if k > 1)
+    return ALPHA_BY_K[min(ks, key=lambda k: (abs(k - K), -k))]
+
+
 class KNNRaw:
     """1-nearest neighbor on raw normalized keypoint windows."""
 

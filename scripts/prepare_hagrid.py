@@ -20,10 +20,14 @@ def main():
     ap.add_argument("--ann", required=True)
     ap.add_argument("--out", default="data/hagrid.npz")
     ap.add_argument("--max-per-class", type=int, default=None)
+    ap.add_argument("--splits", default="train", help="annotation subfolders to read (train,val,test)")
     args = ap.parse_args()
-    poses, labels, hands = parse_hagrid_annotations(args.ann, args.max_per_class)
+    poses, labels, hands, aspects, users = parse_hagrid_annotations(args.ann, args.max_per_class,
+                                                                    tuple(args.splits.split(",")))
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
-    np.savez_compressed(args.out, poses=poses, labels=labels, handedness=hands)
+    np.savez_compressed(args.out, poses=poses, labels=labels, handedness=hands, aspect=aspects, users=users)
+    print("aspect ratios:", {round(float(a), 3): int(n) for a, n in zip(*np.unique(aspects, return_counts=True))})
+    print("handedness (-1 left, 0 unknown, 1 right):", dict(zip(*np.unique(hands, return_counts=True))))
     print(f"{len(poses)} hands with landmarks, {len(set(labels))} classes -> {args.out}")
     for k, v in sorted(Counter(labels.tolist()).items()):
         print(f"  {k:<20} {v}")

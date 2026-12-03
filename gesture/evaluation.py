@@ -71,12 +71,18 @@ def stream_eval(make_clf, w, rec, K, W, n_on=3, n_off=3, seed=0, max_frames=None
 
     trig = Trigger(n_on, n_off)
     false_on, wrong_on, hit_reps = 0, 0, set()
+    # first frame of each repetition's gesture phase, to measure how late chords start
+    g_start = {}
+    for i in np.where(labels >= 2)[0]:
+        g_start.setdefault(int(rep[i]), i)
+    delays = {}
     for i in range(W - 1, len(labels)):
         for kind, k in trig.update(int(pred_by_frame[i])):
             if kind != "on" or rep[i] in support_reps:
                 continue
             if labels[i] >= 2 and labels[i] - 1 == k:
                 hit_reps.add(int(rep[i]))
+                delays.setdefault(int(rep[i]), i - g_start[int(rep[i])])
             elif labels[i] < 2:
                 # an onset during rest/transition; onsets late in a transition that precede the
                 # correct gesture are early, not false, and count as a hit for that repetition
@@ -85,6 +91,7 @@ def stream_eval(make_clf, w, rec, K, W, n_on=3, n_off=3, seed=0, max_frames=None
                     r_next = int(rep[i + ahead[0]])
                     if r_next not in support_reps:
                         hit_reps.add(r_next)
+                        delays.setdefault(r_next, i - g_start.get(r_next, i))
                 else:
                     false_on += 1
             else:
@@ -99,4 +106,6 @@ def stream_eval(make_clf, w, rec, K, W, n_on=3, n_off=3, seed=0, max_frames=None
         "wrong_gesture_triggers": wrong_on,
         "rest_minutes": float(no_gest_min),
         "rep_hit_rate": len(hit_reps & gesture_reps) / max(len(gesture_reps), 1),
+        # frames from gesture start (prompt + 300 ms reaction) to chord onset, for hit reps
+        "onset_delay_ms": float(np.median(list(delays.values())) * 1000 / fps) if delays else None,
     }

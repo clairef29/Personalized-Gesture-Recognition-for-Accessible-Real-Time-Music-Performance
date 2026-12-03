@@ -1,13 +1,21 @@
-"""Live instrument: webcam -> MediaPipe -> gesture -> MIDI chord, with latency logging.
+"""Live instrument: webcam -> MediaPipe -> personalized gesture -> chord, with latency logging.
 
-Rule-based (no learning, finger count 1-5 -> chord, fist = silence), for pipeline latency:
+Play with your own gestures (enroll live, then play; sound comes straight from the laptop):
+  python scripts/live.py --gestures pizza,five,peace --k 3 --map pizza=C,five=Am,peace=G7
+Reuse an enrollment (saved by the command above in results/enroll/, or any record.py file):
+  python scripts/live.py --enroll results/enroll/live_XXXX.npz --map pizza=C,five=Am,peace=G7
+Add the second hand as a voicing modifier (fist = single note, 1 finger = power chord,
+2 = major, 3 = minor, 4 = dominant 7, 5 = minor 7; no second hand = the mapped chord):
+  python scripts/live.py --enroll ... --modifier --main-side right
+Rule-based finger counting (no learning), for testing the pipeline and its latency:
   python scripts/live.py --mode rules
-Learned (enroll from one of your recordings, then play):
-  python scripts/live.py --mode model --ckpt checkpoints/proto_ft.pt --enroll data/raw/P01/normal_XXXX.npz --k 5
 
-Latency printed at exit is software latency per frame: camera read returned -> MIDI sent.
-It excludes camera exposure/transfer and synth output; measure those once with a
-high-speed phone video of hand + screen/audio (see PLAN.md).
+Chord names: C, Am, G7, Cmaj7, Dm7, F#dim, Csus4, C5 (power chord), and single notes .C4, .Eb3
+(see gesture/music.py). Gestures without a --map entry follow --progression in order.
+Output: --out audio (default, built-in synth), --out midi (a MIDI port, e.g. GarageBand via
+IAC on macOS or the GS Wavetable synth on Windows), --out none.
+
+Latency printed at exit is software latency per frame: camera read returned -> sound requested.
 """
 import argparse
 import os
@@ -21,14 +29,18 @@ import numpy as np
 import torch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from gesture.preprocess import normalize_frames, fill_missing  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from gesture.music import AudioOut, VOICINGS, midi_to_name, parse_chord, parse_map, revoice  # noqa: E402
+from gesture.preprocess import fill_missing, normalize_frames  # noqa: E402
 from gesture.realtime import (CHORDS, DEFAULT_PROGRESSION, HandTracker, LatencyLog, MidiOut,  # noqa: E402
                               Trigger, draw_hand, now_ms, open_camera)
+
+DEFAULT_CKPT = "checkpoints/proto_all.pt"
 
 
 def count_fingers(kp):
     """Number of extended fingers from raw keypoints (21, 3)."""
-    if np.isnan(kp).any():
+    if kp is None or np.isnan(kp).any():
         return 0
     p = kp[:, :2]
     d = lambda a, b: np.linalg.norm(p[a] - p[b])
@@ -37,46 +49,149 @@ def count_fingers(kp):
     return int(n)
 
 
+def enroll_live(cap, tracker, gestures, K, out_dir="results/enroll", rest_s=10.0):
+    """Guided enrollment in the live window: each gesture K times, then rest. Saves a
+    record.py-compatible .npz (so it can be reused with --enroll) and returns its path."""
+    from record import build_schedule
+    sched = build_schedule(gestures, K, 1.0, 1.5, 0.5, 1.2, 0, rest_s, np.random.default_rng(0))
+    kps, hands, ts, labels, reps = [], [], [], [], []
+    step, step_start, running, t0 = 0, None, False, time.perf_counter()
+    width = height = None
+    while step < len(sched):
+        ok, frame = cap.read()
+        if not ok:
+            raise RuntimeError("camera read failed during enrollment")
+        now = time.perf_counter()
+        height, width = frame.shape[:2]
+        kp, hand = tracker.process(frame, (now - t0) * 1000)
+        view = cv2.flip(frame, 1)
+        if not np.isnan(kp).any():
+            draw_hand(view, np.column_stack([1 - kp[:, 0], kp[:, 1:]]))
+        if running:
+            if step_start is None:
+                step_start = now
+            prompt, lab, rep, dur = sched[step]
+            kps.append(kp); hands.append(hand); ts.append(now - t0); labels.append(lab); reps.append(rep)
+            frac = (now - step_start) / dur
+            if frac >= 1:
+                step += 1; step_start = now
+            color = (0, 200, 0) if lab >= 2 else (0, 200, 255) if lab == 1 else (200, 200, 200)
+            cv2.putText(view, prompt, (20, 60), cv2.FONT_HERSHEY_SIMPLEX, 1.0, color, 3)
+            cv2.rectangle(view, (20, 80), (20 + int(300 * min(frac, 1)), 95), color, -1)
+            cv2.putText(view, f"enrollment {step}/{len(sched)}", (20, height - 20), cv2.FONT_HERSHEY_SIMPLEX, 0.6,
+                        (255, 255, 255), 1)
+        else:
+            cv2.putText(view, "ENROLLMENT: SPACE to start, Q to quit", (20, 60), cv2.FONT_HERSHEY_SIMPLEX, 0.8,
+                        (255, 255, 255), 2)
+            cv2.putText(view, "Gestures: " + ", ".join(gestures), (20, 100), cv2.FONT_HERSHEY_SIMPLEX, 0.7,
+                        (255, 255, 255), 2)
+        cv2.imshow("live", view)
+        key = cv2.waitKey(1) & 0xFF
+        if key == ord("q"):
+            sys.exit("enrollment cancelled")
+        if key == ord(" ") and not running:
+            running = True
+    ts = np.asarray(ts)
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, f"live_{time.strftime('%Y%m%d_%H%M%S')}.npz")
+    np.savez_compressed(path, keypoints=np.stack(kps), handedness=np.asarray(hands, np.int8), t=ts,
+                        labels=np.asarray(labels, np.int16), rep=np.asarray(reps, np.int32),
+                        label_names=np.array(["rest", "transition"] + gestures), participant="live",
+                        condition="normal", fps=(len(ts) - 1) / (ts[-1] - ts[0]), width=width, height=height,
+                        complete=True)
+    print(f"enrollment saved to {path} (reuse it with --enroll {path})")
+    return path
+
+
+def fit_from_recording(path, enc, cfg, K, alpha, use_all):
+    from gesture.data import load_recording
+    from gesture.fewshot import PrototypeClassifier, split_support_query
+    from gesture.preprocess import make_windows
+    rec = load_recording(path, cfg["dims"])
+    w = make_windows(rec["x"], rec["labels"], rec["rep"], W=cfg["W"], stride=cfg.get("stride", 2))
+    if use_all:  # live enrollment: every repetition is support; rest from rest frames only
+        s = np.where((w["y"] > 0) | ((w["y"] == 0) & (w["raw"] == 0)))[0]
+    else:
+        split = split_support_query(w, K, np.random.default_rng(0))
+        if split is None:
+            sys.exit(f"{path} has <= {K} repetitions of some gesture; lower --k")
+        s = split[0]
+    clf = PrototypeClassifier(enc, alpha=alpha).fit(w["X"][s], w["y"][s])
+    return clf, rec
+
+
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--mode", choices=["rules", "model"], default="rules")
-    ap.add_argument("--ckpt")
-    ap.add_argument("--enroll", help="recording .npz used for enrollment (model mode)")
-    ap.add_argument("--k", type=int, default=5)
-    ap.add_argument("--alpha", type=float, default=1.5)
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--mode", choices=["rules", "model"], default="model")
+    ap.add_argument("--ckpt", default=DEFAULT_CKPT, help="encoder trained on all participants")
+    ap.add_argument("--gestures", help="comma-separated gesture names: enroll them live before playing")
+    ap.add_argument("--enroll", help="enrollment recording .npz (live enrollment or record.py)")
+    ap.add_argument("--k", type=int, default=3, help="repetitions per gesture")
+    ap.add_argument("--alpha", type=float, default=None, help="threshold scale (default: tuned value for --k)")
     ap.add_argument("--n-on", type=int, default=3)
     ap.add_argument("--n-off", type=int, default=3)
+    ap.add_argument("--map", default="", help="gesture=Chord pairs, e.g. fist=C,peace=Am,thumb=.E4")
     ap.add_argument("--progression", default=",".join(DEFAULT_PROGRESSION))
+    ap.add_argument("--modifier", action="store_true", help="second hand selects the voicing (finger count)")
+    ap.add_argument("--main-side", choices=["right", "left"], default="right",
+                    help="screen side of the gesture hand when --modifier is on")
+    ap.add_argument("--out", choices=["audio", "midi", "none"], default="audio")
+    ap.add_argument("--no-midi", action="store_true", help="same as --out none")
     ap.add_argument("--midi-port", default=None)
-    ap.add_argument("--no-midi", action="store_true")
     ap.add_argument("--camera", type=int, default=0)
     ap.add_argument("--seconds", type=float, default=0, help="stop automatically after N s (0 = until Q)")
     args = ap.parse_args()
+    if args.no_midi:
+        args.out = "none"
+    mapping = parse_map(args.map)
+    prog = [parse_chord(c) if c not in CHORDS else CHORDS[c] for c in args.progression.split(",")]
+    prog_names = args.progression.split(",")
 
-    names = ["none"] + [str(i) for i in range(1, 6)]
+    cap = open_camera(args.camera)
+    tracker = HandTracker(num_hands=2 if args.modifier else 1)
+    names, hand_fixed, W = ["none"] + [str(i) for i in range(1, 6)], None, 0
     if args.mode == "model":
-        from gesture.data import load_recording
-        from gesture.fewshot import PrototypeClassifier, split_support_query
         from gesture.models import load_encoder
-        from gesture.preprocess import make_windows
+        if not os.path.exists(args.ckpt):
+            sys.exit(f"no encoder at {args.ckpt}. Train one on all participants:\n  python scripts/train.py "
+                     f"--own data/raw --train P01,P02,... --loss proto --epochs 20 --out {args.ckpt}")
         enc, cfg = load_encoder(args.ckpt)
         torch.set_num_threads(2)
-        rec = load_recording(args.enroll, cfg["dims"])
-        w = make_windows(rec["x"], rec["labels"], rec["rep"], W=cfg["W"], stride=cfg.get("stride", 2))
-        s, _ = split_support_query(w, args.k, np.random.default_rng(0))
-        clf = PrototypeClassifier(enc, alpha=args.alpha).fit(w["X"][s], w["y"][s])
-        names = ["none"] + rec["label_names"][2:]
         W = cfg["W"]
+        if args.gestures:
+            gestures = [g.strip() for g in args.gestures.split(",") if g.strip()]
+            path, use_all = enroll_live(cap, tracker, gestures, args.k), True
+        elif args.enroll:
+            path, use_all = args.enroll, False
+        else:
+            sys.exit("model mode needs --gestures (live enrollment) or --enroll <recording.npz>")
+        from gesture.fewshot import default_alpha
+        alpha = args.alpha if args.alpha is not None else default_alpha(args.k)
+        clf, rec = fit_from_recording(path, enc, cfg, args.k, alpha, use_all)
+        names, hand_fixed = ["none"] + rec["label_names"][2:], rec["hand"]
         print(f"enrolled {len(names) - 1} gestures with K={args.k}: {names[1:]}")
-    prog = args.progression.split(",")
+        unknown = set(mapping) - set(names[1:])
+        if unknown:
+            print(f"WARNING: --map names {sorted(unknown)} are not enrolled gestures {names[1:]}")
 
-    midi = None if args.no_midi else MidiOut(args.midi_port)
-    cap = open_camera(args.camera)
-    tracker = HandTracker()
+    def chord_for(g):
+        """(label, notes) of gesture g >= 1."""
+        if names[g] in mapping:
+            return mapping[names[g]]
+        i = (g - 1) % len(prog)
+        return prog_names[i], prog[i]
+
+    for g in range(1, len(names)):
+        lab, notes = chord_for(g)
+        print(f"  {names[g]:<12} -> {lab:<6} {' '.join(midi_to_name(n) for n in notes)}")
+
+    out = AudioOut() if args.out == "audio" else MidiOut(args.midi_port) if args.out == "midi" else None
     trig = Trigger(args.n_on, args.n_off)
     lat = LatencyLog()
     buf = deque(maxlen=64)
-    t_start, n_frames, active = time.perf_counter(), 0, 0
+    mod_state, mod_cand, mod_count = None, None, 0
+    sounding = []
+    t_start, n_frames, k = time.perf_counter(), 0, 0
     stop = []  # Ctrl+C in the terminal ends the loop cleanly, like Q in the window
     signal.signal(signal.SIGINT, lambda *_: stop.append(True))
     while not stop:
@@ -84,38 +199,67 @@ def main():
         t0 = now_ms()
         if not ok:
             break
-        kp, hand = tracker.process(frame, t0)
+        # --- hands: the gesture hand, and optionally the modifier hand (assigned by screen side)
+        if args.modifier:
+            main_kp = mod_kp = None
+            for kp_i, _ in tracker.process_all(frame, t0):
+                on_right = (1 - kp_i[0, 0]) > 0.5  # wrist position in the mirrored view
+                if on_right == (args.main_side == "right"):
+                    main_kp = kp_i
+                else:
+                    mod_kp = kp_i
+            kp = main_kp if main_kp is not None else np.full((21, 3), np.nan, np.float32)
+        else:
+            kp, _ = tracker.process(frame, t0)
+            mod_kp = None
         t1 = now_ms()
+        # --- gesture
         if args.mode == "rules":
             k = count_fingers(kp)
         else:
             h, wd = frame.shape[:2]
-            buf.append(normalize_frames(kp[None], np.array([hand]), aspect=wd / h, dims=cfg["dims"])[0])
+            buf.append(normalize_frames(kp[None], np.array([hand_fixed]), aspect=wd / h, dims=cfg["dims"])[0])
             k = 0
             if len(buf) >= W:
                 x, miss = fill_missing(np.stack(list(buf)[-W:]))
                 if miss.mean() <= 0.3:
                     k = int(clf.predict(x[None].astype(np.float32))[0])
-        t2 = now_ms()
-        for kind, g in trig.update(k):
-            if midi is None:
-                continue
-            if kind == "on":
-                midi.play(CHORDS[prog[(g - 1) % len(prog)]])
-            else:
-                midi.stop()
+        trig.update(k)
         active = trig.active
+        # --- modifier: finger count, stable for 3 frames
+        m = count_fingers(mod_kp) if mod_kp is not None else None
+        if m == mod_cand:
+            mod_count += 1
+        else:
+            mod_cand, mod_count = m, 1
+        if mod_count >= 3:
+            mod_state = mod_cand
+        t2 = now_ms()
+        # --- sound: (re)play whenever the gesture or the voicing changes
+        target = revoice(chord_for(active)[1], mod_state) if active else []
+        if target != sounding:
+            if out is not None:
+                out.play(target) if target else out.stop()
+            sounding = target
         t3 = now_ms()
         lat.add("landmarks", t1 - t0); lat.add("model", t2 - t1); lat.add("frame total", t3 - t0)
         n_frames += 1
 
         view = cv2.flip(frame, 1)
-        if not np.isnan(kp).any():
-            draw_hand(view, np.column_stack([1 - kp[:, 0], kp[:, 1:]]))
-        label = names[active] if active < len(names) else str(active)
-        chord = prog[(active - 1) % len(prog)] if active else "-"
-        cv2.putText(view, f"{label}  ->  {chord}", (20, 50), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (0, 255, 0), 3)
-        cv2.putText(view, f"raw: {names[k] if k < len(names) else k}", (20, 90), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (200, 200, 200), 2)
+        for p, col in ((kp, (0, 255, 0)), (mod_kp, (255, 160, 0))):
+            if p is not None and not np.isnan(p).any():
+                draw_hand(view, np.column_stack([1 - p[:, 0], p[:, 1:]]), col)
+        if active:
+            lab = chord_for(active)[0]
+            if mod_state is not None:
+                lab = f"{midi_to_name(target[0])[:-1]} {VOICINGS[mod_state][0]}"
+            text = f"{names[active]}  ->  {lab}"
+        else:
+            text = "-"
+        cv2.putText(view, text, (20, 50), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (0, 255, 0), 3)
+        cv2.putText(view, f"raw: {names[k] if k < len(names) else k}" +
+                    (f"   modifier: {mod_state if mod_state is not None else 'none'}" if args.modifier else ""),
+                    (20, 90), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (200, 200, 200), 2)
         cv2.imshow("live", view)
         if cv2.waitKey(1) & 0xFF == ord("q"):
             break
@@ -124,8 +268,8 @@ def main():
 
     elapsed = time.perf_counter() - t_start
     cap.release(); cv2.destroyAllWindows(); tracker.close()
-    if midi:
-        midi.close()
+    if out:
+        out.close()
     print(f"\n{n_frames} frames in {elapsed:.1f} s = {n_frames / max(elapsed, 1e-9):.1f} fps")
     lat.print()
     if args.mode == "model":

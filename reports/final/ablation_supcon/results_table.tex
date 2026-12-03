@@ -1,0 +1,16 @@
+\begin{table}[h]
+  \centering
+  \begin{tabular}{lcccc}
+    \toprule
+    Method & $K=1$ & $K=3$ & $K=5$ & $K=10$ \\
+    \midrule
+    k-NN on keypoints              & 0.53\,{\scriptsize$\pm$0.07} & 0.60\,{\scriptsize$\pm$0.08} & 0.62\,{\scriptsize$\pm$0.09} & 0.60\,{\scriptsize$\pm$0.11} \\
+    Per-user MLP                   & 0.50\,{\scriptsize$\pm$0.06} & 0.59\,{\scriptsize$\pm$0.08} & 0.63\,{\scriptsize$\pm$0.08} & 0.62\,{\scriptsize$\pm$0.09} \\
+    Prototypical, no threshold     & \textbf{0.66}\,{\scriptsize$\pm$0.09} & 0.70\,{\scriptsize$\pm$0.09} & 0.71\,{\scriptsize$\pm$0.09} & 0.69\,{\scriptsize$\pm$0.10} \\
+    Prototypical, fixed $\alpha=1.5$ & 0.33\,{\scriptsize$\pm$0.09} & 0.71\,{\scriptsize$\pm$0.08} & \textbf{0.73}\,{\scriptsize$\pm$0.09} & 0.72\,{\scriptsize$\pm$0.11} \\
+    Prototypical encoder (ours)    & \textbf{0.66}\,{\scriptsize$\pm$0.09} & \textbf{0.72}\,{\scriptsize$\pm$0.09} & 0.73\,{\scriptsize$\pm$0.08} & \textbf{0.72}\,{\scriptsize$\pm$0.10} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Macro-F1 over each participant's gestures plus ``no gesture'', on held-out participants (leave-one-participant-out, mean $\pm$ std over 9 participants, 20 episodes each). Our encoder is trained on the other participants only, without public data. Ours selects the threshold scale $\alpha$ for each $K$ on the other participants (nested; no threshold at $K=1$). Best per column in bold.}
+  \label{tab:results}
+\end{table}

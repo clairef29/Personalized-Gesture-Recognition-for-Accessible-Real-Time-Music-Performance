@@ -40,6 +40,7 @@ def load_recording(path, dims=2, label_shift_s=LABEL_SHIFT_S, fix_handedness=Tru
         "condition": str(r["condition"]),
         "fps": float(r["fps"]),
         "complete": bool(r["complete"]) if "complete" in r.files else True,
+        "hand": 1 if (hands > 0).sum() >= (hands < 0).sum() else -1,  # majority handedness
         "path": path,
     }
 
@@ -99,16 +100,45 @@ def _merge(ws):
 # HaGRID: annotations already contain MediaPipe hand landmarks, so no image processing
 # is needed. Run scripts/prepare_hagrid.py once to cache them to an .npz.
 
-def parse_hagrid_annotations(ann_dir, max_per_class=None):
-    """Return poses (N, 21, 2) in image-normalized coords, class names (N,), handedness (N,)."""
-    poses, labels, hands = [], [], []
+# HaGRID landmarks are normalized by image width and height, and the annotations do not give
+# the image size. Each user filmed with one device, so we estimate a correction per user: the
+# median x/y spread of their hands should match our own recordings (median ~0.9 once our
+# aspect ratio is applied). Most users already match (factor 1); a minority is off by about
+# 16/9 (other orientation). Users with few hands keep factor 1.
+HAND_SPREAD_RATIO = 0.9
+HAGRID_FACTORS = (9 / 16, 1.0, 16 / 9)
+
+
+def hagrid_user_factors(poses, users, min_hands=10):
+    """x-scale factor per hand (N,), estimated per user from the hands' x/y spread."""
+    r = np.log(poses[:, :, 0].std(1) / np.maximum(poses[:, :, 1].std(1), 1e-6))
+    out = np.ones(len(poses), np.float32)
+    order = np.argsort(users, kind="stable")
+    bounds = np.flatnonzero(np.r_[True, users[order][1:] != users[order][:-1], True])
+    for s, e in zip(bounds[:-1], bounds[1:]):
+        idx = order[s:e]
+        if len(idx) < min_hands:
+            continue
+        med = np.median(r[idx])
+        out[idx] = min(HAGRID_FACTORS, key=lambda f: abs(med + np.log(f) - np.log(HAND_SPREAD_RATIO)))
+    return out
+
+
+def parse_hagrid_annotations(ann_dir, max_per_class=None, splits=("train",)):
+    """Return poses (N, 21, 2) in image-normalized coords, class names (N,), handedness (N,),
+    per-user x-scale factors (N,, see hagrid_user_factors) and user ids (N,). Only annotation
+    files under `splits` are read."""
+    poses, labels, hands, users = [], [], [], []
+    counts = {}
     for path in sorted(glob.glob(os.path.join(ann_dir, "**", "*.json"), recursive=True)):
+        if splits and not any(f"{os.sep}{s}{os.sep}" in path or f"/{s}/" in path for s in splits):
+            continue
         with open(path) as f:
             ann = json.load(f)
-        counts = {}
         for item in ann.values():
-            lms = item.get("landmarks") or item.get("hand_landmarks") or []
+            lms = item.get("hand_landmarks") or item.get("landmarks") or []
             labs = item.get("labels", [])
+            lead = item.get("leading_hand")
             for lab, lm in zip(labs, lms):
                 if not lm or len(lm) != 21:
                     continue
@@ -117,9 +147,10 @@ def parse_hagrid_annotations(ann_dir, max_per_class=None):
                 counts[lab] = counts.get(lab, 0) + 1
                 poses.append(np.asarray(lm, np.float32)[:, :2])
                 labels.append(lab)
-                lead = item.get("leading_hand", "right")
-                hands.append(-1 if lead == "left" and lab != "no_gesture" else 1)
-    return np.stack(poses), np.asarray(labels), np.asarray(hands, np.int8)
+                hands.append(-1 if lead == "left" else 1 if lead == "right" else 0)
+                users.append(item.get("user_id") or "")
+    poses, users = np.stack(poses), np.asarray(users)
+    return poses, np.asarray(labels), np.asarray(hands, np.int8), hagrid_user_factors(poses, users), users
 
 
 def load_static_npz(path, dims=2):
@@ -128,6 +159,9 @@ def load_static_npz(path, dims=2):
     poses = d["poses"]
     if poses.shape[-1] < 3:
         poses = np.concatenate([poses, np.zeros_like(poses[..., :1])], -1)
+    if "aspect" in d.files:  # per-image aspect ratio (scripts/prepare_hagrid.py)
+        poses = poses.copy()
+        poses[..., 0] *= d["aspect"][:, None]
     x = normalize_frames(poses, d["handedness"], dims=dims)
     ok = ~np.isnan(x).reshape(len(x), -1).any(1)
     names = sorted(set(d["labels"].tolist()))

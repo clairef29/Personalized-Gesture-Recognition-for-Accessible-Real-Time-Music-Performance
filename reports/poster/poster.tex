@@ -1,0 +1,247 @@
+% CS230 poster. Figures come from reports/final/figures (scripts/figures.py).
+% On Overleaf: upload this file plus the figures/ folder next to it.
+\documentclass[25pt, a0paper, landscape, margin=0mm, innermargin=12mm, blockverticalspace=12mm, colspace=14mm, subcolspace=8mm]{tikzposter}
+
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usetikzlibrary{positioning, arrows.meta}
+\usepackage[scaled]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\graphicspath{{figures/}{../final/figures/}}
+
+\definecolor{ink}{HTML}{191919}
+\definecolor{muted}{HTML}{555555}
+\definecolor{accent}{HTML}{257DE0}
+\definecolor{accentlight}{HTML}{E9F2FC}
+\definecolor{paper}{HTML}{FFFFFF}
+\definecolor{rule}{HTML}{D9D9D9}
+
+\definecolorstyle{clean}{}{
+  \colorlet{backgroundcolor}{paper}
+  \colorlet{framecolor}{paper}
+  \colorlet{titlefgcolor}{ink}
+  \colorlet{titlebgcolor}{paper}
+  \colorlet{blocktitlebgcolor}{paper}
+  \colorlet{blocktitlefgcolor}{accent}
+  \colorlet{blockbodybgcolor}{paper}
+  \colorlet{blockbodyfgcolor}{ink}
+  \colorlet{innerblocktitlebgcolor}{accentlight}
+  \colorlet{innerblocktitlefgcolor}{ink}
+  \colorlet{innerblockbodybgcolor}{accentlight}
+  \colorlet{innerblockbodyfgcolor}{ink}
+  \colorlet{notefgcolor}{ink}
+  \colorlet{notebgcolor}{accentlight}
+  \colorlet{notefrcolor}{accentlight}
+}
+\usecolorstyle{clean}
+\usebackgroundstyle{Empty}
+\usetitlestyle{Empty}
+\defineblockstyle{clean}{titlewidthscale=1, bodywidthscale=1, titleleft, titleoffsetx=0pt, titleoffsety=0pt,
+  bodyoffsetx=0mm, bodyoffsety=0mm, bodyverticalshift=6mm, roundedcorners=0, linewidth=0pt,
+  titleinnersep=4mm, bodyinnersep=4mm}{
+  \draw[draw=none, fill=blockbodybgcolor] (blockbody.south west) rectangle (blockbody.north east);
+  \ifBlockHasTitle
+    \draw[draw=none, fill=blocktitlebgcolor] (blocktitle.south west) rectangle (blocktitle.north east);
+    \draw[color=accent, line width=2.5mm] (blocktitle.south west) -- (blocktitle.south east);
+  \fi
+}
+\useblockstyle{clean}
+\definetitlestyle{plain}{width=\paperwidth, roundedcorners=0, linewidth=0pt, innersep=10mm,
+  titletotopverticalspace=15mm, titletoblockverticalspace=18mm}{}
+\usetitlestyle{plain}
+\settitle{%
+  \begin{minipage}{0.84\linewidth}\raggedright
+    {\color{ink}\fontsize{78}{92}\selectfont\bfseries Few-Shot Personalized Gesture Recognition\\[3mm] for Accessible Real-Time Music Performance\par}
+    \vspace{8mm}
+    {\color{muted}\fontsize{40}{48}\selectfont Claire Fitussi \quad Constance Rouffet \qquad Stanford CS230, Fall 2026\par}
+  \end{minipage}\hfill
+  \begin{minipage}{0.14\linewidth}\raggedleft
+    {\color{accent}\fontsize{120}{120}\selectfont\bfseries 4.5\par}
+    {\color{muted}\fontsize{28}{34}\selectfont false chords / min\\ (k-NN: 23.7)\par}
+  \end{minipage}
+}
+
+\newcommand{\bodyfont}{\fontsize{34}{43}\selectfont}
+\newcommand{\hl}[1]{{\color{accent}\bfseries #1}}
+\setlength{\parskip}{0.5ex}
+
+\tikzposterlatexaffectionproofoff
+\begin{document}
+\maketitle[width=0.96\paperwidth]
+
+\begin{columns}
+
+% ---------------------------------------------------------------- column 1
+\column{0.31}
+\block{Problem}{\bodyfont
+  Gesture-controlled instruments impose a \textbf{fixed gesture vocabulary}, which excludes
+  players whose hands move differently (paralysis, arthritis, stroke, limb differences).
+
+  \vspace{4mm}
+  We let each player \hl{define their own gestures} from a few examples and play chords with
+  them, through a webcam, with \textbf{no retraining}. The task is
+  \begin{itemize}
+    \item \textbf{few-shot}: 1--10 examples per gesture;
+    \item \textbf{open-set}: most of the time the player is resting or moving between gestures;
+    \item \textbf{continuous}: chords must start quickly and never play by accident.
+  \end{itemize}
+}
+
+\block{Pipeline}{\bodyfont
+  \centering
+  \begin{tikzpicture}[
+      box/.style={draw=accent, line width=1.2mm, rounded corners=4mm, fill=white, align=center,
+                  minimum height=44mm, text width=64mm, font=\fontsize{27}{32}\selectfont},
+      hi/.style={box, fill=accentlight},
+      arr/.style={-{Latex[length=7mm, width=7mm]}, line width=1.2mm, color=muted}]
+    \node[box] (cam) {Webcam\\30 fps};
+    \node[box, right=14mm of cam] (mp) {MediaPipe\\21 keypoints};
+    \node[box, right=14mm of mp] (win) {Normalize\\16-frame\\window};
+    \node[hi, below=22mm of win] (tcn) {TCN encoder\\0.42M params\\$\to \mathbb{R}^{64}$};
+    \node[hi, left=14mm of tcn] (proto) {Nearest\\prototype +\\threshold $\tau_k$};
+    \node[box, left=14mm of proto] (hys) {Hysteresis\\$n_\text{on}=3$\\$\to$ chord};
+    \draw[arr] (cam) -- (mp); \draw[arr] (mp) -- (win); \draw[arr] (win) -- (tcn);
+    \draw[arr] (tcn) -- (proto); \draw[arr] (proto) -- (hys);
+  \end{tikzpicture}
+
+  \vspace{6mm}\raggedright
+  \textbf{Enrollment} (about a minute): the player performs each gesture $K$ times and rests
+  $K$ times. The frozen encoder averages them into one \textbf{prototype per gesture} plus one
+  for ``no gesture''. Chords are mapped by name (\texttt{pizza=C, five=Am}) and played by a
+  built-in synthesizer.
+}
+
+\block{Data: 9 people, their own gestures}{\bodyfont
+  \begin{itemize}
+    \item 9 participants each chose and named \textbf{3--7 gestures} (``pizza'', counting 1--5,
+      ``reverse'', ...) and performed each $\ge 15$ times: \textbf{68.8 min, 60k windows}.
+    \item Prompted protocol: get ready $\to$ perform 1.5\,s $\to$ release $\to$ rest, then 12
+      gestures back to back and \textbf{60\,s of free movement} (talking, scratching).
+    \item Keypoints only, never video. Labels delayed by 300\,ms for reaction time.
+    \item \textbf{Leave-one-participant-out}: every number is on a person and gestures never
+      seen in training.
+  \end{itemize}
+}
+
+% ---------------------------------------------------------------- column 2
+\column{0.36}
+\block{Method}{\bodyfont
+  \textbf{Episodic training} on the other participants: sample 6 of one person's classes,
+  5 support + 10 query windows each, minimize the prototypical loss
+  \[
+    c_k = \tfrac{1}{|S_k|}\textstyle\sum_{x_i \in S_k} f_\theta(x_i), \qquad
+    \mathcal{L} = -\log \dfrac{\exp(-\lVert f_\theta(x) - c_{y}\rVert^2)}{\sum_{k} \exp(-\lVert f_\theta(x) - c_{k}\rVert^2)}
+  \]
+  with rotation, scaling, speed and tremor augmentation.
+  \textbf{Rejection}: a window goes to its nearest prototype $\hat k$ only if
+  \[
+    \lVert f_\theta(x) - c_{\hat k}\rVert \le \tau_{\hat k} = \alpha_K \cdot q_{95}\big(\text{enrollment distances to } c_{\hat k}\big),
+  \]
+  else ``no gesture''. Few examples underestimate future spread, so \hl{$\alpha_K$ depends on
+  $K$}, chosen by nested cross-validation: $\alpha_1=\infty$, $\alpha_3=2$, $\alpha_5=1.5$,
+  $\alpha_{10}=1.25$.
+}
+
+\block{Results: recognition}{\bodyfont
+  \centering
+  \begin{tabular}{lcccc}
+    \toprule
+    Macro-F1 (9 held-out people) & $K=1$ & $K=3$ & $K=5$ & $K=10$ \\
+    \midrule
+    $k$-NN on keypoints                & 0.53 & 0.60 & 0.62 & 0.60 \\
+    Per-user MLP                       & 0.50 & 0.59 & 0.63 & 0.62 \\
+    HaGRID encoder + linear head       & 0.64 & 0.68 & 0.68 & 0.65 \\
+    Ours, no threshold                 & \textbf{0.67} & 0.72 & 0.72 & 0.70 \\
+    Ours, fixed $\alpha=1.5$           & 0.29 & 0.73 & \textbf{0.76} & 0.73 \\
+    \textbf{Ours} ($\alpha_K$)         & \textbf{0.67} & \textbf{0.74} & \textbf{0.76} & \textbf{0.74} \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{6mm}\raggedright
+  \begin{itemize}
+    \item Ours beats both per-user baselines on \textbf{every participant at every $K$}.
+    \item Saturates at $K=3$--$5$: under a minute of enrollment.
+    \item A fixed threshold collapses at $K=1$; scaling it with $K$ fixes this.
+  \end{itemize}
+}
+
+\block{Results: playing}{\bodyfont
+  \begin{minipage}[t]{0.54\linewidth}\vspace{0pt}
+    \includegraphics[width=\linewidth]{stream_bars}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.43\linewidth}\vspace{2mm}\raggedright
+    Frame-by-frame replay of each held-out recording, $K=5$:
+    \begin{itemize}
+      \item \textbf{false chords}: 4.5 / min, \textbf{5$\times$ fewer} than $k$-NN;
+      \item \textbf{hit rate}: 0.91 of gestures play the right chord;
+      \item \textbf{wrong chords}: 1.9 per recording (6.6 for $k$-NN).
+    \end{itemize}
+  \end{minipage}
+}
+
+\block{Ablations}{\bodyfont
+  \centering
+  \begin{tabular}{lcc}
+    \toprule
+    One change at a time & F1 ($K=5$) & False chords/min \\
+    \midrule
+    \textbf{Ours} (TCN, prototypical loss) & \textbf{0.76} & \textbf{4.5} \\
+    GRU encoder & 0.76 & 5.4 \\
+    Supervised contrastive loss & 0.73 & 9.8 \\
+    + HaGRID pretraining (680k hands) & 0.76 & 4.6 \\
+    \bottomrule
+  \end{tabular}
+}
+
+% ---------------------------------------------------------------- column 3
+\column{0.33}
+\block{Analysis}{\bodyfont
+  \begin{minipage}[t]{0.49\linewidth}\vspace{0pt}
+    \includegraphics[width=\linewidth]{tradeoff_n_on}\\
+    {\raggedright\fontsize{29}{35}\selectfont \textbf{Latency vs.\ silence.} Each extra frame of hysteresis
+    costs 33\,ms and removes 0.5--1.2 false chords/min.}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.49\linewidth}\vspace{0pt}
+    \includegraphics[width=\linewidth]{tremor}\\
+    {\raggedright\fontsize{29}{35}\selectfont \textbf{Synthetic tremor} (4--12\,Hz, up to $17^\circ$): ours
+    loses 0.01 F1, $k$-NN 0.05.}
+  \end{minipage}
+
+  \vspace{8mm}
+  \begin{minipage}[t]{0.49\linewidth}\vspace{0pt}
+    \includegraphics[width=\linewidth]{errors_phase}\\
+    {\raggedright\fontsize{29}{35}\selectfont \textbf{Free movement} triggers 5$\times$ more false chords
+    than prompted rest.}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.49\linewidth}\vspace{0pt}
+    \includegraphics[width=\linewidth]{errors_rest}\\
+    {\raggedright\fontsize{29}{35}\selectfont \textbf{Gestures close to rest} cause most false chords
+    ($\rho=-0.57$, $p<10^{-4}$).}
+  \end{minipage}
+
+  \vspace{10mm}
+  \textbf{Real time}
+   on a MacBook Air CPU: tracker 5.8\,ms + model 2.1\,ms per frame, 29.8\,fps,
+  19\,ms audio buffer.
+}
+
+\block{Takeaways}{\bodyfont
+  \begin{itemize}
+    \item An encoder trained on \textbf{other people} makes 3--5 examples enough for
+      \textbf{new people and new gestures}.
+    \item \textbf{Staying silent is the hard part}: a rejection threshold scaled to $K$ is what
+      makes it playable.
+    \item The \textbf{training loss} matters, not the architecture; static public images add
+      nothing over continuous recordings.
+    \item \textbf{Next}: players with real motor impairments, a user study, warning at
+      enrollment when a gesture is too close to rest.
+  \end{itemize}
+  \vspace{4mm}
+  {\color{muted}\fontsize{22}{26}\selectfont Code: github.com/clairef29/Personalized-Gesture-Recognition-for-Accessible-Real-Time-Music-Performance\par}
+}
+
+\end{columns}
+\end{document}

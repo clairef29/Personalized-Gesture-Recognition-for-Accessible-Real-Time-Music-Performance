@@ -85,6 +85,18 @@ class HandTracker:
         side = res.handedness[0][0].category_name.lower()
         return kp, (1 if side == "right" else -1)
 
+    def process_all(self, frame_bgr, t_ms=0):
+        """All detected hands: list of (keypoints (21, 3), handedness +1/-1)."""
+        import cv2
+        rgb = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
+        img = self.mp.Image(image_format=self.mp.ImageFormat.SRGB, data=rgb)
+        t_ms = max(int(t_ms), self._last_ts + 1)
+        self._last_ts = t_ms
+        res = self.lm.detect_for_video(img, t_ms) if self.video else self.lm.detect(img)
+        return [(np.array([[p.x, p.y, p.z] for p in lm], np.float32),
+                 1 if h[0].category_name.lower() == "right" else -1)
+                for lm, h in zip(res.hand_landmarks, res.handedness)]
+
     def close(self):
         self.lm.close()
 
