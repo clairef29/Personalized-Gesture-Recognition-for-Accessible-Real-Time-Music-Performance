@@ -39,7 +39,8 @@ def train_fold(args, others, ckpt):
     cmd = [sys.executable, os.path.join(ROOT, "scripts", "train.py"), "--own", args.own,
            "--train", ",".join(others), "--loss", args.loss, "--arch", args.arch, "--epochs", str(args.epochs),
            "--episodes", str(args.train_episodes), "--W", str(args.W), "--device", args.device,
-           "--seed", str(args.seed), "--out", ckpt] + (["--init", args.init] if args.init else [])
+           "--seed", str(args.seed), "--out", ckpt] + (["--init", args.init] if args.init else []) + \
+        (["--rest-every-episode"] if args.rest_every_episode else [])
     print("$ " + " ".join(cmd), flush=True)
     subprocess.run(cmd, check=True, cwd=ROOT)
 
@@ -120,6 +121,8 @@ def main():
     ap.add_argument("--ce", help="cross-entropy encoder pretrained on public data: adds the linear-probe row")
     ap.add_argument("--arch", choices=["tcn", "gru"], default="tcn", help="encoder architecture (ablation)")
     ap.add_argument("--loss", choices=["proto", "supcon"], default="proto", help="training loss (ablation)")
+    ap.add_argument("--rest-every-episode", action="store_true", help="passed to train.py")
+    ap.add_argument("--ours-only", action="store_true", help="skip the k-NN / MLP / fixed-alpha baselines (ablations)")
     ap.add_argument("--tag", default="", help="suffix for checkpoint names, e.g. _hagrid")
     ap.add_argument("--out-dir", default="results/lopo")
     ap.add_argument("--tex-dir", default="reports/milestone")
@@ -163,6 +166,8 @@ def main():
             "Prototypical, no threshold": (lambda: PrototypeClassifier(ident, "cpu", None), w_emb),
             FIXED: (lambda: PrototypeClassifier(ident, "cpu", args.alpha), w_emb),
         }
+        if args.ours_only:
+            makers = {"Prototypical, no threshold": makers["Prototypical, no threshold"]}
         if ce_enc is not None:
             makers[PROBE] = (lambda: LinearProbe(ident), dict(w, X=embed(ce_enc, w["X"], device)))
         per_participant[p] = {}
@@ -191,6 +196,8 @@ def main():
             "Prototypical, no threshold": lambda: PrototypeClassifier(enc, device, None),
             OURS: lambda: PrototypeClassifier(enc, device, default_alpha(args.stream_k)),
         }
+        if args.ours_only:
+            stream_makers = {OURS: stream_makers[OURS]}
         for m, make in stream_makers.items():
             r = stream_eval(make, w, rec, args.stream_k, args.W, seed=args.seed)
             if r:

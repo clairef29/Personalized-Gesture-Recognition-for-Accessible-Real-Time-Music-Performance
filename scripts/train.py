@@ -33,9 +33,11 @@ class Pool:
         self.X, self.y, self.static, self.name = X, y, static, name
         self.by_class = {c: np.where(y == c)[0] for c in np.unique(y) if c >= 0}
 
-    def episode(self, n_way, n_per_class, rng):
+    def episode(self, n_way, n_per_class, rng, keep_rest=False):
         ok = [c for c, idx in self.by_class.items() if len(idx) >= 2]
         cls = rng.choice(ok, min(n_way, len(ok)), replace=False)
+        if keep_rest and 0 in ok and 0 not in cls:  # "no gesture" in every episode
+            cls[rng.integers(len(cls))] = 0
         idx, lab = [], []
         for c in cls:
             pick = rng.choice(self.by_class[c], n_per_class, replace=len(self.by_class[c]) < n_per_class)
@@ -70,6 +72,8 @@ def main():
     ap.add_argument("--epochs", type=int, default=30)
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--strong-tremor", action="store_true")
+    ap.add_argument("--rest-every-episode", action="store_true",
+                    help='always include the "no gesture" class in episodes from our recordings')
     ap.add_argument("--out", required=True)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--device", default="auto", help="auto (cuda > mps > cpu), cuda, mps or cpu")
@@ -125,7 +129,7 @@ def main():
         for _ in range(args.episodes):
             pool = pools[rng.integers(len(pools))]
             per = args.shot + args.query
-            X, y = pool.episode(args.way, per, rng)
+            X, y = pool.episode(args.way, per, rng, keep_rest=args.rest_every_episode and not pool.static)
             x = augment(to_windows(X, pool.static, cfg["W"], device), args.strong_tremor)
             yt = torch.as_tensor(y, device=device)
             emb = enc(x)
