@@ -24,7 +24,7 @@ SUFFIX_TO_TYPE = {v: k for k, v in TYPES.items()}
 MODELS = {"16 frames (more accurate, fewer stray chords)": "checkpoints/proto_all.pt",
           "8 frames (reacts ~180 ms faster, more stray chords)": "checkpoints/proto_all_w8.pt"}
 DEFAULT = {"gestures": [["pizza", "C"], ["five", "Am"], ["peace", "G7"]], "k": 3, "hold_s": 0.4,
-           "ckpt": "checkpoints/proto_all.pt",
+           "ckpt": "checkpoints/proto_all.pt", "modifier": False, "main_side": "right",
            "mode": "new", "enroll": ""}
 FPS = 30.0
 
@@ -228,8 +228,30 @@ def run_setup():
     ttk.Combobox(hold, textvariable=model_var, values=list(models), width=46, state="readonly").grid(
         row=3, column=1, columnspan=2, sticky="w", padx=12, pady=(10, 0))
 
+    # --- optional second hand: finger count picks the chord type
+    two = card(frm, 4, "Second hand (optional)")
+    mod_var = tk.BooleanVar(value=cfg["modifier"])
+    side_var = tk.StringVar(value=cfg["main_side"])
+    ttk.Checkbutton(two, text="Use my other hand to change the chord type", variable=mod_var).grid(
+        row=0, column=0, columnspan=3, sticky="w")
+    ttk.Label(two, text="Gesture hand on the screen's", style="Card.TLabel").grid(row=1, column=0, sticky="w",
+                                                                                  pady=(6, 0))
+    side_btns = [ttk.Radiobutton(two, text=t, variable=side_var, value=v)
+                 for t, v in (("right", "right"), ("left", "left"))]
+    for j, b in enumerate(side_btns):
+        b.grid(row=1, column=1 + j, sticky="w", padx=(8, 0), pady=(6, 0))
+    ttk.Label(two, text="Fingers up on the other hand: fist = single note, 1 = power chord, 2 = major, "
+                        "3 = minor, 4 = 7th, 5 = minor 7th. Hand out of view = the chord chosen above.",
+              style="Hint.TLabel", wraplength=520).grid(row=2, column=0, columnspan=3, sticky="w", pady=(6, 0))
+
+    def on_mod(*_):
+        for b in side_btns:
+            b.configure(state="normal" if mod_var.get() else "disabled")
+    mod_var.trace_add("write", on_mod)
+    on_mod()
+
     status = ttk.Label(frm, text="", style="Error.TLabel", wraplength=520)
-    status.grid(row=4, column=0, sticky="w", pady=(6, 0))
+    status.grid(row=5, column=0, sticky="w", pady=(6, 0))
 
     def start():
         pairs = [(nv.get().strip(), cv.get().strip()) for nv, cv, _ in rows]
@@ -252,15 +274,17 @@ def run_setup():
         reuse = mode.get() == "reuse"
         result.update(gestures=names, map=",".join(f"{n}={c}" for n, c in pairs), k=k,
                       n_off=max(1, round(hold_var.get() * FPS)), enroll=enroll_var.get() if reuse else None,
-                      ckpt=models.get(model_var.get(), DEFAULT["ckpt"]))
+                      ckpt=models.get(model_var.get(), DEFAULT["ckpt"]), modifier=bool(mod_var.get()),
+                      main_side=side_var.get())
         os.makedirs(os.path.dirname(CONFIG), exist_ok=True)
         with open(CONFIG, "w") as f:
             json.dump({"gestures": [list(p) for p in pairs], "k": k, "hold_s": round(hold_var.get(), 2),
-                       "mode": mode.get(), "enroll": enroll_var.get(), "ckpt": result["ckpt"]}, f, indent=1)
+                       "mode": mode.get(), "enroll": enroll_var.get(), "ckpt": result["ckpt"],
+                       "modifier": result["modifier"], "main_side": result["main_side"]}, f, indent=1)
         root.destroy()
 
     btns = ttk.Frame(frm)
-    btns.grid(row=5, column=0, sticky="e", pady=(12, 0))
+    btns.grid(row=6, column=0, sticky="e", pady=(12, 0))
     ttk.Button(btns, text="Quit", command=root.destroy).grid(row=0, column=0, padx=8)
     ttk.Button(btns, text="Start", command=start).grid(row=0, column=1)
     root.bind("<Return>", lambda _: start())
